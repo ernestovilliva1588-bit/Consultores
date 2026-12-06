@@ -1221,6 +1221,9 @@
     }
   }
 </style>
+<!-- Firebase nube compartida Venezuela-Espana -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -3182,9 +3185,98 @@
     }
   }
 
+  /* ===== NUBE COMPARTIDA (Firebase) - agregado automatico ===== */
+  let nubeOK = false;
+  let aplicandoNube = false;
+  let ultimaSubida = 0;
+  let ultimaNubeAt = 0;
+  let temporizadorNube = null;
+  try {
+    const firebaseConfigNube = {
+      apiKey: "AIzaSyD5xSFfCml6vbvymgCSQZ3FZjhfnYhoVqQ",
+      authDomain: "dashboard-neesty-vian.firebaseapp.com",
+      projectId: "dashboard-neesty-vian",
+      storageBucket: "dashboard-neesty-vian.firebasestorage.app",
+      messagingSenderId: "973472427648",
+      appId: "1:973472427648:web:9581ccb2fa251b65a28065"
+    };
+    if (window.firebase && !window._fbApp) {
+      window._fbApp = firebase.initializeApp(firebaseConfigNube);
+      window._fbDb = firebase.firestore();
+    }
+    function pintarEstadoNube(txt) {
+      const ind = document.getElementById('saveIndicator');
+      if (ind) ind.textContent = txt;
+    }
+    function colaSubidaNube() {
+      if (aplicandoNube) return;
+      if (!window._fbDb) return;
+      clearTimeout(temporizadorNube);
+      temporizadorNube = setTimeout(subirNubeAhora, 1500);
+    }
+    async function subirNubeAhora() {
+      if (aplicandoNube || !window._fbDb) return;
+      try {
+        const payload = {
+          records: records || [],
+          catalogs: catalogs || {},
+          users: (typeof users !== 'undefined') ? users : [],
+          auditLog: (typeof auditLog !== 'undefined') ? (auditLog || []).slice(-300) : [],
+          columnWidths: (typeof columnWidths !== 'undefined') ? columnWidths : {},
+          columnTitles: (typeof columnTitles !== 'undefined') ? columnTitles : {},
+          systemTexts: (typeof systemTexts !== 'undefined') ? systemTexts : {},
+          customUI: (typeof customUI !== 'undefined') ? customUI : null,
+          defaultFee: parseFloat(((document.getElementById('defaultFeeInput')||{}).value)) || 500,
+          updatedAt: Date.now()
+        };
+        ultimaSubida = payload.updatedAt;
+        await window._fbDb.collection('sistema').doc('consultores').set(payload, { merge: true });
+        nubeOK = true;
+        pintarEstadoNube('Guardado nube ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+      } catch (e) { pintarEstadoNube('Sin conexion nube (local OK)'); }
+    }
+    try {
+      const _setItemOrig = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function(k, v) {
+        try { _setItemOrig(k, v); } catch (e) {}
+        try { if (String(k).indexOf('consultores_bufete_') === 0) colaSubidaNube(); } catch (e) {}
+      };
+    } catch (e) {}
+    try {
+      window._fbDb.collection('sistema').doc('consultores').onSnapshot((snap) => {
+        const data = snap.data();
+        if (!data || !Array.isArray(data.records)) {
+          if (!snap.exists) subirNubeAhora();
+          return;
+        }
+        if (data.updatedAt && data.updatedAt <= ultimaSubida) return;
+        if (data.updatedAt && data.updatedAt <= ultimaNubeAt) return;
+        ultimaNubeAt = data.updatedAt || Date.now();
+        aplicandoNube = true;
+        try {
+          if (typeof aplicarPayloadBaseDatos === 'function') {
+            aplicarPayloadBaseDatos({
+              records: data.records,
+              users: data.users, auditLog: data.auditLog,
+              colWidths: data.columnWidths, colTitles: data.columnTitles,
+              systemTexts: data.systemTexts, catalogs: data.catalogs, customUI: data.customUI
+            });
+            if (data.defaultFee != null && document.getElementById('defaultFeeInput'))
+              document.getElementById('defaultFeeInput').value = data.defaultFee;
+          } else {
+            records = data.records; catalogs = data.catalogs || catalogs;
+          }
+          pintarEstadoNube('Actualizado desde nube ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+        } catch (e) {} finally { setTimeout(()=>{ aplicandoNube = false; }, 500); }
+      }, () => { pintarEstadoNube('Sin conexion nube (local OK)'); });
+    } catch (e) {}
+    window.addEventListener('beforeunload', () => { try { subirNubeAhora(); } catch (e) {} });
+  } catch (e) {}
+  /* ===== fin nube ===== */
+
   cargarPersonalizacion();
   init();
 </script>
 
-</body>
+<script>window.__CF$cv$params={r:'a65b88b658f98038',t:'MTc5NjU2MjY2MA==',u:'01a24b7aafea7612ae812a7c105de5b2',ut:'CsTZl0-tn6T5zp1kA8xDzymFjOPX2VAyQM4lhyoTN4Dnk1mH_jRO3SDlnrmLr6ckDjitxQ9N_LuQ8vgHWIWuYGVwSORA3jbPYlYkDta5gpCvTu1clEQsyyBrbUHHVbU2JiVvj_qGOsd3XDKHfwqbo6tLjheD54PYBkY4f77Glv0N1SM0fdFDsWbcreP9NZ6q-Q',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a65b88b658f98038',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
