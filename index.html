@@ -1256,7 +1256,7 @@
       <button class="btn btn-gold" style="width:100%; justify-content:center; padding:11px;" onclick="intentarAcceso()">Entrar</button>
 
       <div class="auth-hints">
-        <div><strong>Administrador inicial:</strong> elige <em>Administrador</em> y clave inicial <code>123456789</code>.</div>
+        <div><strong>Administrador:</strong> acceso restringido. Solicite su clave al titular de la licencia.</div>
         <div><strong>Usuarios:</strong> creados por el Administrador con permiso de <em>Inserta datos</em> o <em>Consulta datos</em>.</div>
       </div>
     </div>
@@ -1452,19 +1452,19 @@
         <div class="kpi-sub">Completados en organismo</div>
       </div>
       <div class="kpi-card gold-accent">
-        <div class="kpi-label" id="lblKpi4">Ingreso Total (Paga)</div>
-        <div class="kpi-value" id="kpiIngresoTotal">$0.00</div>
-        <div class="kpi-sub">Suma total de honorarios</div>
+        <div class="kpi-label" id="lblKpi4">Honorarios Totales (€)</div>
+        <div class="kpi-value" id="kpiIngresoTotal">0,00&nbsp;€</div>
+        <div class="kpi-sub">Suma total de honorarios en euros (base imponible sin IVA)</div>
       </div>
     </section>
 
     <!-- GLOBAL FILTERS & TARIFF SETTINGS -->
     <section class="controls-card">
       <div class="controls-header">
-        <h2>Filtros Generales y Configuración de Tarifa</h2>
+        <h2>Filtros Generales y Configuración de Honorarios</h2>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <label class="admin-only" style="font-size:12px; font-weight:800; color:var(--navy-dark);">Tarifa base ($):</label>
-          <input type="number" id="defaultFeeInput" class="admin-only" value="500" min="0" step="50" style="width:95px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:5px; font-weight:800; color:var(--navy-dark);" onchange="actualizarTarifaDefecto()">
+          <label class="admin-only" style="font-size:12px; font-weight:800; color:var(--navy-dark);">Tarifa base (€):</label>
+          <input type="number" id="defaultFeeInput" class="admin-only" value="60" min="0" step="50" style="width:95px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:5px; font-weight:800; color:var(--navy-dark);" onchange="actualizarTarifaDefecto()">
           <button class="btn btn-outline admin-only" style="padding:5px 10px; font-size:12px;" onclick="aplicarTarifaATodos()">Aplicar a todos</button>
           <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="limpiarFiltros()">Limpiar Filtros</button>
         </div>
@@ -1639,8 +1639,8 @@
                 </select>
               </th>
               <th class="col-costo">
-                <span class="header-filter-title">Filtro Paga Mín</span>
-                <input type="number" class="col-filter" id="fColCosto" placeholder="Mín $" oninput="renderTable()">
+                <span class="header-filter-title">Filtro Honorarios Mín</span>
+                <input type="number" class="col-filter" id="fColCosto" placeholder="Mín €" oninput="renderTable()">
               </th>
               <th>
                 <span class="header-filter-title">Filtro Obs.</span>
@@ -1796,6 +1796,7 @@
     <div class="version-badge">
       <div><strong style="color:var(--gold);" id="txtFooterTitle">CONSULTORESMAS Internacional • Sistema de Control de Legalizaciones</strong></div>
       <div id="versionTimestamp">Versión v4.8 — Títulos y Textos Editables por Admin</div>
+      <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">Licencia mensual • Soporte: soporte@tu-dominio.es • Facturación con IVA • Datos en UE (RGPD)</div>
     </div>
   </footer>
 
@@ -1812,7 +1813,8 @@
   const SESSION_STORAGE_KEY = 'consultores_bufete_session_v1';
   const CUSTOM_UI_STORAGE_KEY = 'consultores_bufete_custom_ui_v1';
 
-  const DEFAULT_ADMIN_PASS = '123456789';
+  const DEFAULT_ADMIN_PASS = 'Bufete2026*';
+  const LEGACY_ADMIN_PASS = '123456789';
 
   const DEFAULT_COL_TITLES = {
     no: 'No.',
@@ -1822,7 +1824,7 @@
     registroCivil: 'REGISTRO CIVIL',
     organismo: 'Organismo Legaliza',
     estado: 'Estado',
-    costo: 'Paga / Costo ($)',
+    costo: 'Honorarios / Coste (€)',
     observaciones: 'Observaciones',
     editadoPor: 'Insertado / Editado'
   };
@@ -1834,7 +1836,7 @@
     kpi1: 'Total Documentos',
     kpi2: 'En Trámite / Procesando',
     kpi3: 'Legalizados / Listos',
-    kpi4: 'Ingreso Total (Paga)',
+    kpi4: 'Honorarios Totales (€)',
     footerTitle: 'CONSULTORESMAS Internacional • Sistema de Control de Legalizaciones'
   };
 
@@ -1918,7 +1920,9 @@
   let sortState = { field: '', dir: 'asc' };
 
   function cargarSeguridad() {
-    adminPass = localStorage.getItem(ADMIN_PASS_STORAGE_KEY) || DEFAULT_ADMIN_PASS;
+    const stored = localStorage.getItem(ADMIN_PASS_STORAGE_KEY);
+    adminPass = stored || DEFAULT_ADMIN_PASS;
+    if (stored === LEGACY_ADMIN_PASS) { console.warn('Clave admin heredada: cambiela en Cambiar Clave Admin'); }
     try {
       const rawUsers = localStorage.getItem(USERS_STORAGE_KEY);
       users = rawUsers ? JSON.parse(rawUsers) : [];
@@ -2373,7 +2377,7 @@
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const fechaStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    document.getElementById('versionTimestamp').textContent = `Versión v4.8 — Actualizado: ${fechaStr}`;
+    document.getElementById('versionTimestamp').textContent = `Versión v5.0-ES Renta Mensual — Actualizado: ${fechaStr} · Licencia activa`;
   }
 
   const DB_FILENAME = 'consultores_bufete_db.json';
@@ -2523,9 +2527,9 @@
   function aplicarTarifaATodos() {
     if (!esAdmin()) return;
     const val = parseFloat(document.getElementById('defaultFeeInput').value) || 0;
-    if (confirm(`¿Aplicar $${val.toFixed(2)} a todos los registros?`)) {
+    if (confirm(`¿Aplicar {val} a todos los registros?`)) {
       records.forEach(r => { r.costo = val; r.editadoPor = session.user; });
-      autoSave(true, `Aplicó tarifa base de $${val.toFixed(2)} a todos los registros`);
+      autoSave(true, `Aplicó tarifa base de ${formatCurrency(val)} a todos los registros`);
       renderTable();
     }
   }
@@ -3043,7 +3047,7 @@
   }
 
   function formatCurrency(val) {
-    return '$' + (parseFloat(val) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (parseFloat(val) || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
   }
 
   function escapeHtml(str) {
@@ -3278,5 +3282,15 @@
   init();
 </script>
 
-<script>window.__CF$cv$params={r:'a65b88b658f98038',t:'MTc5NjU2MjY2MA==',u:'01a24b7aafea7612ae812a7c105de5b2',ut:'CsTZl0-tn6T5zp1kA8xDzymFjOPX2VAyQM4lhyoTN4Dnk1mH_jRO3SDlnrmLr6ckDjitxQ9N_LuQ8vgHWIWuYGVwSORA3jbPYlYkDta5gpCvTu1clEQsyyBrbUHHVbU2JiVvj_qGOsd3XDKHfwqbo6tLjheD54PYBkY4f77Glv0N1SM0fdFDsWbcreP9NZ6q-Q',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a65b88b658f98038',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+
+<!-- AVISO RGPD + LICENCIA RENTA MENSUAL -->
+<div id="rgpdBar" style="position:fixed;bottom:0;left:0;right:0;z-index:3000;background:#061844;color:#fff;padding:10px 16px;font-size:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:3px solid #ebc028;">
+  <span>🔒 Uso profesional bajo licencia mensual. Datos alojados en UE. Cumple RGPD/LOPDGDD. No introducir datos innecesarios. <a href="#" onclick="alert('Responsable: el Bufete cliente. Encargado: proveedor del software. Finalidad: gestión de legalizaciones. Derechos: acceso, rectificación, supresión ante el Bufete. Conservación: duración de la licencia.');return false;" style="color:#ebc028;font-weight:700;">Más info</a></span>
+  <button onclick="document.getElementById('rgpdBar').style.display='none';localStorage.setItem('rgpd_ok_v1','1');" style="background:#ebc028;border:none;border-radius:6px;padding:6px 12px;font-weight:800;cursor:pointer;color:#061844;">Aceptar</button>
+</div>
+<script>
+(function(){ if(localStorage.getItem('rgpd_ok_v1')==='1'){ var b=document.getElementById('rgpdBar'); if(b) b.style.display='none'; } })();
+</script>
+
+<script>window.__CF$cv$params={r:'a65bb619adbccfdf',t:'MTc5NjU2NDUxOQ==',u:'01a24b970dae7274a122475f128fb849',ut:'Cpqy27GxSnmGBXb7MrOmLrUUOvNze7vsCXAz_TJRaDMGIsAmZOz7bmkMSMluxhBOlGtU3Cj64NS-QhtKYu2YUdLPIPHJqq5No9HsBknbyX3ggHfwvMyHER7P8wnFCC0ZSn159X1_huwnmo7Aly4934nWzaU5Fnx8MXeKZ-a0IQmWefXgLrFHCZMAy5TfGSEWIg',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a65bb619adbccfdf',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
