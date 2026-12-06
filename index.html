@@ -1,0 +1,3190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONSULTORES BUFETE — Control de Documentos a Legalizar</title>
+<style>
+  :root {
+    --navy-dark: #061844;
+    --navy-mid: #0c2666;
+    --navy-light: #16388c;
+    --gold: #ebc028;
+    --gold-hover: #d4aa19;
+    --gold-soft: #fef9e7;
+    --bg: #f3f5f8;
+    --card-bg: #ffffff;
+    --text: #0f172a;
+    --text-muted: #526077;
+    --border: #dce2ec;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --warning: #92400e;
+    --warning-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --info: #1d4ed8;
+    --info-bg: #dbeafe;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* LOGIN OVERLAY */
+  .auth-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(6, 24, 68, 0.95) 0%, rgba(12, 38, 102, 0.95) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .auth-overlay.hidden {
+    display: none;
+  }
+  .auth-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 12px;
+    border-top: 5px solid var(--gold);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    padding: 24px;
+  }
+  .auth-card h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .auth-card p {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  .auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .auth-field label {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+  }
+  .auth-field input, .auth-field select {
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    background: #ffffff;
+  }
+  .auth-error {
+    color: var(--danger);
+    background: var(--danger-bg);
+    border: 1px solid #fecaca;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .auth-hints {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .session-pill {
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(235, 192, 40, 0.5);
+    padding: 6px 12px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .role-badge-admin {
+    background: var(--gold);
+    color: var(--navy-dark);
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .role-badge-inserta {
+    background: #dcfce7;
+    color: #15803d;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .role-badge-consulta {
+    background: #dbeafe;
+    color: #1e3a8a;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  /* PERMISSION VISIBILITY RULES */
+  body.perm-consulta .can-insert {
+    display: none !important;
+  }
+  body.perm-consulta tbody input,
+  body.perm-consulta tbody textarea,
+  body.perm-consulta tbody select {
+    pointer-events: none;
+    opacity: 0.94;
+  }
+  body:not(.is-admin) .admin-only {
+    display: none !important;
+  }
+  body:not(.is-admin) .th-input {
+    cursor: default;
+    pointer-events: none;
+  }
+  body.is-admin .th-input:hover {
+    border-color: rgba(235, 192, 40, 0.55);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  body.is-admin .th-input:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .audit-table th, .audit-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  .audit-table th {
+    background: var(--navy-dark);
+    color: var(--gold);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  /* TOP BANNER */
+  .top-banner {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(6, 24, 68, 0.84) 0%, rgba(12, 38, 102, 0.80) 65%, rgba(22, 56, 140, 0.78) 100%);
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    color: #ffffff;
+    padding: 20px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    border-bottom: 5px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(6, 24, 68, 0.24);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .spain-map-bg {
+    position: absolute;
+    inset: -14px -8%;
+    pointer-events: none;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10%;
+    transform: perspective(780px) rotateX(18deg) rotateY(-16deg) rotate(-3deg) scale(1.06);
+    transform-origin: 68% 50%;
+    opacity: 0.22;
+    filter: blur(0.4px);
+  }
+
+  .spain-map-bg svg {
+    width: 440px;
+    max-width: 58vw;
+    height: auto;
+    overflow: visible;
+  }
+
+  .spain-map-bg .spain-land {
+    fill: rgba(235, 192, 40, 0.20);
+    stroke: rgba(255, 255, 255, 0.52);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .spain-map-bg .spain-grid {
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 0.75;
+    stroke-dasharray: 3 3;
+    fill: none;
+  }
+
+  .spain-map-bg .spain-box {
+    stroke: rgba(235, 192, 40, 0.35);
+    stroke-width: 0.9;
+    fill: rgba(255, 255, 255, 0.03);
+  }
+
+  .brand-area {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .brand-logo {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+    border-radius: 10px;
+  }
+  .brand-logo img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .brand-main-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .banner-title-fixed {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #ffffff;
+    line-height: 1.15;
+  }
+  .banner-sub-fixed {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1.2;
+  }
+  .banner-tagline-fixed {
+    font-size: 12.5px;
+    color: #dbeafe;
+    font-weight: 500;
+  }
+
+  .action-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 2;
+  }
+
+  .save-status {
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 6px 12px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #f8fafc;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--gold);
+    box-shadow: 0 0 6px var(--gold);
+    display: inline-block;
+  }
+
+  .btn {
+    border: none;
+    padding: 9px 15px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+
+  .btn-gold {
+    background-color: var(--gold);
+    color: var(--navy-dark);
+  }
+  .btn-gold:hover { background-color: var(--gold-hover); transform: translateY(-1px); }
+
+  .btn-light {
+    background-color: rgba(255,255,255,0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.28);
+  }
+  .btn-light:hover { background-color: rgba(255,255,255,0.22); }
+
+  .btn-gmail {
+    background-color: #ffffff;
+    color: var(--navy-dark);
+    border: 2px solid var(--gold);
+  }
+  .btn-gmail:hover { background-color: var(--gold-soft); }
+
+  /* FULL CUSTOMIZATION PANEL (SOLO ADMIN) */
+  .customizer-panel {
+    display: none;
+    background: #ffffff;
+    border: 2px solid var(--navy-dark);
+    border-top: 5px solid var(--gold);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 24px rgba(6, 24, 68, 0.10);
+  }
+  .customizer-panel.open {
+    display: block;
+  }
+  .customizer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid var(--bg);
+  }
+  .customizer-head h2 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .customizer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 14px;
+  }
+  .customizer-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .customizer-box h3 {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 5px;
+  }
+  .customizer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .customizer-field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .customizer-field input[type="text"],
+  .customizer-field input[type="number"],
+  .customizer-field select {
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 12.5px;
+    background: #ffffff;
+    color: var(--text);
+  }
+  .customizer-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .customizer-color-row input[type="color"] {
+    width: 38px;
+    height: 26px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+  }
+  .customizer-range-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--navy-dark);
+  }
+  .customizer-range-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--navy-dark);
+    cursor: pointer;
+  }
+  .customizer-toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .customizer-toggle-list label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+
+  body.compact-mode tbody td {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  body.hide-completed-rows tbody tr.row-completed {
+    display: none !important;
+  }
+  body.hide-kpi .kpi-grid {
+    display: none !important;
+  }
+  body.hide-filters .controls-card {
+    display: none !important;
+  }
+  body.hide-footer .bottom-banner {
+    display: none !important;
+  }
+  body.hide-spain-map .spain-map-bg {
+    display: none !important;
+  }
+
+  /* FULL MONITOR WIDTH CONTAINER */
+  .container {
+    width: 100%;
+    max-width: 100%;
+    margin: 20px 0;
+    padding: 0 20px;
+    flex: 1;
+  }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-card {
+    background: var(--card-bg);
+    padding: 18px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    box-shadow: 0 3px 8px rgba(6, 24, 68, 0.04);
+    border-top: 4px solid var(--navy-dark);
+  }
+
+  .kpi-card.gold-accent {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-mid) 100%);
+    color: #ffffff;
+    border-top: 4px solid var(--gold);
+  }
+  .kpi-card.gold-accent .kpi-label { color: #cbd5e1; }
+  .kpi-card.gold-accent .kpi-value { color: var(--gold); }
+  .kpi-card.gold-accent .kpi-sub { color: #e2e8f0; }
+
+  .kpi-card.amber { border-top-color: var(--gold); }
+  .kpi-card.green { border-top-color: var(--success); }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.6px;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    margin-top: 6px;
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* CONTROLS & FILTERS PANEL */
+  .controls-card {
+    background: var(--card-bg);
+    padding: 18px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    box-shadow: 0 2px 6px rgba(6, 24, 68, 0.03);
+  }
+
+  .controls-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--bg);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .controls-header h2 {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-header h2::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--gold);
+    display: inline-block;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  }
+
+  .filters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .filter-group label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--navy-mid);
+    letter-spacing: 0.4px;
+  }
+
+  .filter-group input,
+  .filter-group select {
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    background-color: #f8fafc;
+    outline: none;
+  }
+
+  .filter-group input:focus,
+  .filter-group select:focus {
+    border-color: var(--navy-dark);
+    background-color: #ffffff;
+  }
+
+  /* TABLE CARD */
+  .table-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    box-shadow: 0 3px 10px rgba(6, 24, 68, 0.05);
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .table-toolbar {
+    padding: 14px 20px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .table-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-navy {
+    background-color: var(--navy-dark);
+    color: #ffffff;
+  }
+  .btn-navy:hover { background-color: var(--navy-mid); }
+
+  .btn-outline {
+    background-color: #ffffff;
+    color: var(--navy-dark);
+    border: 1px solid #cbd5e1;
+  }
+  .btn-outline:hover { background-color: #f1f5f9; border-color: var(--navy-dark); }
+
+  .col-widths-panel {
+    display: none;
+    padding: 14px 20px;
+    background: #fef9e7;
+    border-bottom: 2px solid var(--gold);
+  }
+  .col-widths-panel.open {
+    display: block;
+  }
+  .col-widths-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .col-widths-head h3 {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .col-widths-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 10px;
+  }
+  .col-width-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .col-width-item label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy-mid);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .col-width-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .col-width-controls input[type="range"] {
+    flex: 1;
+    accent-color: var(--navy-dark);
+    cursor: pointer;
+  }
+  .col-width-controls input[type="number"] {
+    width: 64px;
+    padding: 3px 5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy-dark);
+    text-align: right;
+  }
+
+  .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead tr.main-header-row th {
+    background-color: var(--navy-dark);
+    color: #ffffff;
+    padding: 9px 8px;
+    border-right: 1px solid rgba(255,255,255,0.14);
+    vertical-align: middle;
+    position: relative;
+  }
+
+  .th-edit-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .th-input {
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--gold);
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 4px 5px;
+    border-radius: 4px;
+    resize: none;
+    overflow: hidden;
+    line-height: 1.25;
+    white-space: normal;
+    word-wrap: break-word;
+    display: block;
+    cursor: text;
+  }
+
+  .sort-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #ffffff;
+    font-size: 11px;
+    padding: 3px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sort-btn:hover {
+    background: var(--gold);
+    color: var(--navy-dark);
+  }
+
+  thead tr.header-filter-row th {
+    background-color: #eef2f7;
+    padding: 6px 8px;
+    border-bottom: 2px solid var(--gold);
+    border-right: 1px solid #dce2ec;
+  }
+
+  .header-filter-title {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  .col-filter {
+    width: 100%;
+    padding: 5px 7px;
+    font-size: 12px;
+    border: 1px solid #b6c2d4;
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: var(--text);
+  }
+
+  tbody td {
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid #f1f5f9;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #fafbfd;
+  }
+
+  tbody tr:hover {
+    background-color: #fef9e7;
+  }
+
+  tbody tr.row-completed,
+  tbody tr.row-completed:nth-child(even) {
+    background-color: var(--success-bg);
+  }
+
+  tbody tr.row-completed:hover {
+    background-color: #c8f5d8;
+  }
+
+  /* COMBO CELL: TEXTO LIBRE + BOTÓN DESPLEGABLE LIMPIO */
+  .combo-cell {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .combo-picker {
+    width: 28px;
+    min-width: 28px;
+    height: 30px;
+    border: 1px solid #94a3b8;
+    background-color: #f1f5f9;
+    color: var(--navy-dark);
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 0 2px;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .combo-picker:hover,
+  .combo-picker:focus {
+    border-color: var(--navy-dark);
+    background-color: var(--gold-soft);
+    outline: none;
+  }
+
+  .cell-input, .cell-select, .cell-textarea {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 5px 6px;
+    font-size: 13px;
+    color: var(--text);
+    border-radius: 4px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .cell-textarea {
+    resize: none;
+    overflow: hidden;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    display: block;
+    min-height: 30px;
+    flex: 1;
+  }
+
+  .cell-textarea:hover,
+  .cell-input:hover,
+  .cell-select:hover {
+    border-color: #cbd5e1;
+    background: #ffffff;
+  }
+
+  .cell-textarea:focus,
+  .cell-input:focus,
+  .cell-select:focus {
+    outline: none;
+    border-color: var(--navy-dark);
+    background: #ffffff;
+    box-shadow: 0 0 0 2px rgba(6, 24, 68, 0.12);
+  }
+
+  .cell-num {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-badge {
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 5px 6px;
+  }
+  .status-Legalizado { background-color: var(--success-bg); color: var(--success); }
+  .status-En-trámite { background-color: var(--warning-bg); color: var(--warning); }
+  .status-Procesando { background-color: var(--info-bg); color: var(--info); }
+  .status-Pendiente { background-color: #e0e7ff; color: var(--navy-dark); }
+  .status-Observado { background-color: var(--danger-bg); color: var(--danger); }
+  .status-Personalizado { background-color: #fef3c7; color: #78350f; }
+  .status-Sin-estado { background-color: #f1f5f9; color: #64748b; }
+
+  .btn-del {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  .btn-del:hover {
+    color: var(--danger);
+    background: var(--danger-bg);
+  }
+
+  tfoot td {
+    background-color: var(--navy-dark);
+    color: #ffffff;
+    font-weight: 700;
+    padding: 13px 10px;
+    font-size: 13px;
+  }
+
+  /* BOTTOM BANNER */
+  .bottom-banner {
+    width: 100%;
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-mid) 100%);
+    color: #e2e8f0;
+    padding: 20px 28px;
+    margin-top: 28px;
+    border-top: 5px solid var(--gold);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 13px;
+    user-select: none;
+  }
+
+  .creator-info strong {
+    color: #ffffff;
+    font-size: 15px;
+  }
+
+  .creator-role {
+    color: var(--gold);
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    margin-top: 2px;
+  }
+
+  .version-badge {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(235, 192, 40, 0.4);
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #f8fafc;
+    text-align: right;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 24, 68, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    background: #ffffff;
+    width: 100%;
+    max-width: 780px;
+    border-radius: 12px;
+    border-top: 5px solid var(--gold);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+
+  .modal-head {
+    background: var(--navy-dark);
+    color: #ffffff;
+    padding: 16px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-head h3 {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .modal-body {
+    padding: 20px 22px;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .cat-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--bg);
+    padding-bottom: 10px;
+  }
+
+  .cat-tab {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy-dark);
+    cursor: pointer;
+  }
+  .cat-tab.active {
+    background: var(--navy-dark);
+    color: var(--gold);
+    border-color: var(--navy-dark);
+  }
+
+  .cat-add-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .cat-add-row input {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+
+  .cat-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--navy-dark);
+  }
+  .cat-chip button {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  @media print {
+    @page {
+      size: landscape;
+      margin: 8mm;
+    }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      background: #ffffff !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .auth-overlay,
+    .action-bar,
+    .kpi-grid,
+    .controls-card,
+    .table-toolbar,
+    .col-widths-panel,
+    .header-filter-row,
+    .col-actions,
+    .col-costo,
+    th[data-col="costo"],
+    td.col-costo,
+    .btn-del,
+    .sort-btn,
+    .combo-picker,
+    .modal-backdrop {
+      display: none !important;
+    }
+    .container {
+      margin: 0 !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+    .table-card,
+    .table-wrapper {
+      overflow: visible !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    tbody tr.row-completed, tbody tr.row-completed:nth-child(even) {
+      background-color: var(--success-bg) !important;
+    }
+    table {
+      width: 100% !important;
+      min-width: 100% !important;
+      font-size: 10px !important;
+      border-collapse: collapse !important;
+    }
+    thead { display: table-header-group !important; }
+    tfoot { display: table-footer-group !important; }
+    tr, th, td {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    .th-input {
+      color: var(--gold) !important;
+      border: none !important;
+      padding: 0 !important;
+      font-size: 9.5px !important;
+    }
+    .cell-input, .cell-select, .cell-textarea {
+      border: none !important;
+      padding: 2px 3px !important;
+      appearance: none;
+      -webkit-appearance: none;
+      color: var(--text) !important;
+      background: transparent !important;
+      font-size: 10px !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ACCESO POR ADMINISTRADOR O USUARIO CREADO -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <h2>Acceso al Sistema</h2>
+      <p>Ingresa como <strong>Administrador</strong> o con un <strong>Usuario creado</strong> con permiso de <em>Inserta datos</em> o <em>Consulta datos</em>.</p>
+
+      <div class="auth-error" id="authError"></div>
+
+      <div class="auth-field">
+        <label for="loginMode">Tipo de Acceso</label>
+        <select id="loginMode" onchange="toggleLoginModeInputs()">
+          <option value="user">Usuario asignado (Inserta / Consulta)</option>
+          <option value="admin">Administrador (Control de usuarios y ajustes internos)</option>
+        </select>
+      </div>
+
+      <div class="auth-field" id="loginUserField">
+        <label for="loginUserName">Nombre de Usuario</label>
+        <input type="text" id="loginUserName" placeholder="Ej.: Juan Pérez" autocomplete="username">
+      </div>
+
+      <div class="auth-field">
+        <label for="loginSecretInput" id="loginSecretLabel">PIN / Clave de Usuario</label>
+        <input type="password" id="loginSecretInput" placeholder="Introduce tu clave o PIN" onkeydown="if(event.key==='Enter') intentarAcceso()">
+      </div>
+
+      <button class="btn btn-gold" style="width:100%; justify-content:center; padding:11px;" onclick="intentarAcceso()">Entrar</button>
+
+      <div class="auth-hints">
+        <div><strong>Administrador inicial:</strong> elige <em>Administrador</em> y clave inicial <code>123456789</code>.</div>
+        <div><strong>Usuarios:</strong> creados por el Administrador con permiso de <em>Inserta datos</em> o <em>Consulta datos</em>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP BANNER -->
+  <header class="top-banner" id="topBanner">
+    <div class="spain-map-bg" aria-hidden="true">
+      <svg viewBox="0 0 360 230" xmlns="http://www.w3.org/2000/svg">
+        <line class="spain-grid" x1="20" y1="55" x2="295" y2="55" />
+        <line class="spain-grid" x1="20" y1="105" x2="295" y2="105" />
+        <line class="spain-grid" x1="20" y1="155" x2="295" y2="155" />
+        <line class="spain-grid" x1="85" y1="15" x2="85" y2="195" />
+        <line class="spain-grid" x1="155" y1="15" x2="155" y2="195" />
+        <line class="spain-grid" x1="225" y1="15" x2="225" y2="195" />
+
+        <path class="spain-land" d="
+          M 72,34
+          L 96,29 L 122,33 L 148,28 L 178,31 L 208,27 L 236,33 L 260,26
+          L 276,34 L 268,52 L 284,68 L 292,84 L 278,100 L 264,116
+          L 246,128 L 226,142 L 204,158 L 182,172 L 160,178 L 142,170
+          L 124,175 L 106,166 L 88,162 L 76,148 L 68,128 L 72,106
+          L 66,84 L 74,60 Z" />
+
+        <path class="spain-land" d="M 286,118 L 298,114 L 304,119 L 291,123 Z" />
+        <path class="spain-land" d="M 308,108 L 322,102 L 328,108 L 313,114 Z" />
+        <path class="spain-land" d="M 332,98 L 342,95 L 344,101 L 334,104 Z" />
+
+        <rect class="spain-box" x="28" y="176" width="84" height="42" rx="3" />
+        <path class="spain-land" d="M 40,192 L 47,190 L 48,195 L 41,196 Z" />
+        <path class="spain-land" d="M 54,195 L 63,193 L 64,199 L 55,200 Z" />
+        <path class="spain-land" d="M 71,198 L 79,197 L 79,203 L 71,203 Z" />
+        <path class="spain-land" d="M 86,192 L 96,189 L 98,194 L 88,197 Z" />
+        <path class="spain-land" d="M 97,185 L 105,183 L 106,187 L 98,189 Z" />
+      </svg>
+    </div>
+
+    <div class="brand-area">
+      <div class="brand-logo" id="bannerLogoBox">
+        <img id="bannerLogoImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGIAAAByCAYAAACocwSVAAAIX0lEQVR4nO2deazcVRXHP0VaZJEWoa+1YKDYYJQthEAJVUBk1WCVKhAoIPsesDGGGGQJEKIEEiDsxBgWTQibFpqYGgMBBJQdU+Cxby8shULp4722D4Y/zm94v05m5v3OPXf7vekn+aUvnTnnnpnv/O7vLufeO6HRaLCW9KyTOoC1CONBiD7gROA2oFHxWgXcD5wEfC16xG2YULOq6bvAQcA+wP4B/A8C/wD+BDwdwH9H6iDEycC1Ccu/CPhD6EJyFWIucBf5VZ3zkLi8k5sQHwGbpA6iAjcBJ/h0mMMvblNgGfIQrYMIAMcz+uCf58NhSiGmAv3AUmBKwjis3AG8Cfze4iRV1fQQMCdFwRGY4GIU+444Crmdx6sIAJ8Bh2qNYt4R7wLTYhWWmOeAHTQGMe6IQ5C7oFdEAGn9qVg3RBQlFgEHBi4jR77QGoQUIqsOSmQ21hqEqJp2obdFcMK3EIcD//XsswoDwIPA9sBkpAnZ7doLuAp4I1A8q9UWjUbD13V6Ix5XNxqNWR5jb153e4rveW3Zvu6Ik5BfWCg+Be5l9Bd9GvBygHJ+UfjfFnjY4OcTrYEPIXYDrvPgpx0jwBHIw++gQGW0YwnwA0SUzYF3lPaTtAVahZgDPGL00YlDgYnAXwP5r8oAsAUiynsVbdTfq1WIh4z27dgX+dC3B/BtZTpSA4yFevrVIoTvJuqliAD/8uzXN48hcV7c5T3R7ojnHO06sSvwO88+Q3MO8lAfaPOaegTWRYgrgO0c7NqxGAn6f578xWYJ8jC/ueX/P9c60gqxM9J09MGZwH6efKXmaNacXfxM60ArxGL85AHNB6704CcnPgZ2Kv7+utZYM+i3AD9zyschyWC+mYQkjqXkaeAYHITQTAz5aCX9kDBN3pnAqw52NyCjAsmpWjXd6aGsowgjAsDbjnYbeo3CQBUhZgAHG8u5E7jF6KMb+tFOm513qgixyFjGQuCXRh+hqI0Qs4EdjWX8zGhfBdeZRqfUlxCMJcSjRv+xPuiIo916XqMw0E2Ibxp9X2q0j8HE1AE06SaES3OwyVLqMXaUut/xFd2EmGzw+yODbUyyf1gfafA5CPzfYB+T7J8RNxh87m6w7VnaCTEdh7GSgoXAs+7hRCeH9SFA+0Aso6KXG2xT4Nrs9U47IX5l8He/wban8Xlr3ujRV8/RKoQlc/tESyC9TqsQCxz9qOdo17ImrULs4+jnVmsgiVBn5IXC1zPiCk9+YpPlEIdl0cpT1kASMZw6gCZlIaYniyIdWY6+us5LX6h8/yzHcrpxJJK6r2Vj3EcRuhE9CRkk260qc4GXqL6vUtXrZuAbDrHPA4YCxPOENpByOs1rwFYOH2YSuuHkXlhf14/sLVWZ8h2xvmOh2YzpZ4Q6vacsRIwF6SHq4xxR/6hjDwP30u4DKmILsTxyeanQ9sn6YguxLHJ5qai61q7JZtnMUI0zpijfPxRbiL7I5aVC+70OxBYim6yJwGh7+StjC9ErVeEUrUH5i3nLXxwd+SBCGTmgHl4vC7HUsVBNva9e5FdTTFtAuK66OULx3hnIr+UJRu/AFaXXG8gg3DAydDJcXCuL633WvHNXIWNkFp5ndGuj1Uim4mDhe6godwiZDh4p/l1ZvF7+dzmyb+EADsuVyx0P10mSncZ+y1cMEOaBvSXwuoPd+cAFXiNxpDz6OglR1smPn3BMuIzq3kgm2Sflqimb+duIZDMk76s5ebQnPz1LqxCurZosbm8HNkgdQJNWIVzTJuuaip9NYlyrENcYfE21BNLrtArRb/C12BJIIrJ+WLsGZ12PnYKshbDsElDXh3Zy2glhOczoeoNtT9OpH2HZjea3BtvYZF01ge1EqTrsONBEfbxAKDoJYZ3kv89oH4vshQB9cnGZn+BwhkICchisBLoLca7Rt3qj8l5mrEE/667ElxntQ5NNCuhYQuxr9L+AjD5sG1znX7xTZRjcenLukNG+J6gixKkeygndXnedfq3VHQGyIbmVdz346ITrF5p9h66Vi4H/GMuaRtj12M8gB/GNIBNcKxCBBou/y9kiw8ALhFsNq14kqdkJuQ99lnM73mN8r2C9D/mMx2qMNHPW72Pr5DWZhnsyW+78GenM7qk1dDk0dgnwPa1RByaS0Z5JBvqAvzN67M2/gR9rHLhkcfwcP1UUSGbd2Z58pWI2cipX+ewh9caULkL04/fLuwSZK9/Uo89Y3IJsUty6VCv4iSpN/oLf4e5TkOfGbI8+QzIDaXnN7/B6NCFANtj9p8G+HY8CjyPnQeTIOsixbO/QvRMZfQuIA7D3L1rZGdmFeTXwLc++XfkO0gf6nGp7Hqo3AfCRcjkHeMCDn1bWRbLHG6Tb3nou8CZyLqpm+YG6Q+cr93Uv4G+efLXjj4gg51HtZEQLU4G7i/LuAb7t4EM98+fSj+hG7LGbe5BO5pMGH7MKH4f5CKhA3Y/wLQRIiypVdng/8iBdjqwsWlVcGyIP1y2AzZBffcgGwUKUB5hYto/rxK+RLGvLRr6ubFNcqVHPwYRabnsI8NNAvuuAelAz5LrnRdhPZakr6kHN0AvQlyEpK6EOH88V9QmWsXYC2B04PlJZOaB+RoRoNY3Fw9R3hVEVBoGNtEYphABJsXmd8bej2ea0P2h8TFJtUjKMtCz2QOaO68xyZNR4Ao4iQPrdYh5EZvv2Bl5MHIuWEWRKdDKjW0g4k6pq6sTWSIfwNzjUs5FQ95qrkJsQZWYiGRG+5sctvIDMvZwVqoCchSizDXAGcHqk8j5ERmBvI9K5SXURopWpSL9kPvB9o68Pi+tTpFpMcphhXYXoxibIDNlMZIhlBbLzzlLgFTJaJVRmPApRS1I3X9dS8CWXFw+skQPBmgAAAABJRU5ErkJggg==" alt="Logo CONSULTORESMAS Internacional">
+      </div>
+      <div class="brand-title">
+        <div class="brand-main-row">
+          <span class="banner-title-fixed" id="txtBrandTitle">CONSULTORESMAS</span>
+          <span class="banner-sub-fixed" id="txtBrandSub">Internacional</span>
+        </div>
+        <span class="banner-tagline-fixed" id="txtBrandTagline">Tramitaciones — Control de Documentos a Legalizar</span>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <div class="session-pill" id="sessionInfoPill">
+        <span>Usuario: <strong id="activeUserLabel">Invitado</strong></span>
+        <span id="activeRoleBadge" class="role-badge-consulta">Consulta</span>
+      </div>
+      <div class="save-status">
+        <span class="status-dot"></span>
+        <span id="saveIndicator">Guardado activo</span>
+      </div>
+      <button class="btn btn-light admin-only" onclick="abrirModalUsuarios()">👥 Usuarios y Permisos</button>
+      <button class="btn btn-light admin-only" onclick="abrirModalCambioClaveAdmin()">🔐 Cambiar Clave Admin</button>
+      <button class="btn btn-gold admin-only" onclick="togglePanelPersonalizar()">⚙️ Ajustes Internos</button>
+      <button class="btn btn-light" onclick="abrirModalActividad()">📋 Actividad</button>
+      <button class="btn btn-light admin-only" id="btnFolderSave" onclick="configurarYGuardarEnCarpeta()">📁 Carpeta</button>
+      <button class="btn btn-light admin-only" onclick="restaurarDesdeRespaldo()">📂 Restaurar</button>
+      <button class="btn btn-light" onclick="exportarCSV()">📊 CSV</button>
+      <button class="btn btn-light" onclick="exportarPDF()">📄 PDF</button>
+      <button class="btn btn-gmail" onclick="enviarPorGmail()">✉️ Gmail</button>
+      <button class="btn btn-light" onclick="cerrarSesion()">Cambiar Usuario</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- AJUSTES INTERNOS (EXCLUSIVO DEL ADMINISTRADOR) -->
+    <section class="customizer-panel admin-only" id="customizerPanel">
+      <div class="customizer-head">
+        <h2>⚙️ Ajustes Internos del Sistema (Solo Administrador)</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="restaurarTextosPorDefecto()">↺ Restaurar Textos</button>
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="restaurarPersonalizacionCompleta()">↺ Restaurar Diseño</button>
+          <button class="btn btn-navy" style="padding:5px 10px; font-size:12px;" onclick="togglePanelPersonalizar()">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="customizer-grid">
+        <div class="customizer-box">
+          <h3>1. Colores y Banner</h3>
+          <div class="customizer-color-row">
+            <span>Color Principal</span>
+            <input type="color" id="cfgPrimaryColor" onchange="aplicarPersonalizacionDesdeInputs()">
+          </div>
+          <div class="customizer-color-row">
+            <span>Color Acento</span>
+            <input type="color" id="cfgAccentColor" onchange="aplicarPersonalizacionDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label>Transparencia Banner (<span id="lblBannerAlpha">82%</span>)</label>
+            <div class="customizer-range-row">
+              <input type="range" id="cfgBannerAlpha" min="25" max="100" step="1" oninput="aplicarPersonalizacionDesdeInputs()">
+            </div>
+          </div>
+          <div class="customizer-field">
+            <label>Desenfoque Blur (<span id="lblBannerBlur">12px</span>)</label>
+            <div class="customizer-range-row">
+              <input type="range" id="cfgBannerBlur" min="0" max="28" step="1" oninput="aplicarPersonalizacionDesdeInputs()">
+            </div>
+          </div>
+        </div>
+
+        <div class="customizer-box">
+          <h3>2. Mapa España y Secciones</h3>
+          <div class="customizer-field">
+            <label>Opacidad Mapa (<span id="lblMapOpacity">22%</span>)</label>
+            <div class="customizer-range-row">
+              <input type="range" id="cfgMapOpacity" min="0" max="85" step="1" oninput="aplicarPersonalizacionDesdeInputs()">
+            </div>
+          </div>
+          <div class="customizer-field">
+            <label>Perspectiva Mapa (<span id="lblMapTilt">18°</span>)</label>
+            <div class="customizer-range-row">
+              <input type="range" id="cfgMapTilt" min="0" max="45" step="1" oninput="aplicarPersonalizacionDesdeInputs()">
+            </div>
+          </div>
+          <div class="customizer-toggle-list">
+            <label><input type="checkbox" id="cfgShowMap" onchange="aplicarPersonalizacionDesdeInputs()"> Mostrar mapa de España</label>
+            <label><input type="checkbox" id="cfgShowKpis" onchange="aplicarPersonalizacionDesdeInputs()"> Mostrar tarjetas KPI</label>
+            <label><input type="checkbox" id="cfgShowFilters" onchange="aplicarPersonalizacionDesdeInputs()"> Mostrar panel de filtros</label>
+            <label><input type="checkbox" id="cfgShowFooter" onchange="aplicarPersonalizacionDesdeInputs()"> Mostrar pie de página</label>
+          </div>
+        </div>
+
+        <div class="customizer-box">
+          <h3>3. Densidad y Filas</h3>
+          <div class="customizer-toggle-list">
+            <label><input type="checkbox" id="cfgCompactRows" onchange="aplicarPersonalizacionDesdeInputs()"> Modo compacto en filas</label>
+            <label><input type="checkbox" id="cfgHideCompleted" onchange="aplicarPersonalizacionDesdeInputs()"> Ocultar filas legalizadas / recogidas</label>
+          </div>
+        </div>
+
+        <div class="customizer-box">
+          <h3>4. Textos del Sistema</h3>
+          <div class="customizer-field">
+            <label for="cfgBrandTitle">Título Principal</label>
+            <input type="text" id="cfgBrandTitle" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgBrandSub">Subtítulo Banner</label>
+            <input type="text" id="cfgBrandSub" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgBrandTagline">Descripción Banner</label>
+            <input type="text" id="cfgBrandTagline" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgKpi1">KPI 1 (Total)</label>
+            <input type="text" id="cfgKpi1" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgKpi2">KPI 2 (En Trámite)</label>
+            <input type="text" id="cfgKpi2" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgKpi3">KPI 3 (Legalizados)</label>
+            <input type="text" id="cfgKpi3" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgKpi4">KPI 4 (Ingreso / Costo)</label>
+            <input type="text" id="cfgKpi4" oninput="aplicarTextosDesdeInputs()">
+          </div>
+          <div class="customizer-field">
+            <label for="cfgFooterTitle">Título Pie de Página</label>
+            <input type="text" id="cfgFooterTitle" oninput="aplicarTextosDesdeInputs()">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI SUMMARY CARDS -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" id="lblKpi1">Total Documentos</div>
+        <div class="kpi-value" id="kpiTotalDocs">0</div>
+        <div class="kpi-sub" id="kpiFilteredNote">Mostrando todos los registros</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label" id="lblKpi2">En Trámite / Procesando</div>
+        <div class="kpi-value" id="kpiEnTramite">0</div>
+        <div class="kpi-sub">En proceso de legalización</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label" id="lblKpi3">Legalizados / Listos</div>
+        <div class="kpi-value" id="kpiLegalizados">0</div>
+        <div class="kpi-sub">Completados en organismo</div>
+      </div>
+      <div class="kpi-card gold-accent">
+        <div class="kpi-label" id="lblKpi4">Ingreso Total (Paga)</div>
+        <div class="kpi-value" id="kpiIngresoTotal">$0.00</div>
+        <div class="kpi-sub">Suma total de honorarios</div>
+      </div>
+    </section>
+
+    <!-- GLOBAL FILTERS & TARIFF SETTINGS -->
+    <section class="controls-card">
+      <div class="controls-header">
+        <h2>Filtros Generales y Configuración de Tarifa</h2>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label class="admin-only" style="font-size:12px; font-weight:800; color:var(--navy-dark);">Tarifa base ($):</label>
+          <input type="number" id="defaultFeeInput" class="admin-only" value="500" min="0" step="50" style="width:95px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:5px; font-weight:800; color:var(--navy-dark);" onchange="actualizarTarifaDefecto()">
+          <button class="btn btn-outline admin-only" style="padding:5px 10px; font-size:12px;" onclick="aplicarTarifaATodos()">Aplicar a todos</button>
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="limpiarFiltros()">Limpiar Filtros</button>
+        </div>
+      </div>
+
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label for="globalSearch">Búsqueda Rápida</label>
+          <input type="text" id="globalSearch" placeholder="Cliente, documento, registro civil..." oninput="renderTable()">
+        </div>
+        <div class="filter-group">
+          <label for="filterRegistroCivil">Registro Civil</label>
+          <select id="filterRegistroCivil" onchange="renderTable()">
+            <option value="">Todos los Registros Civiles</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterOrganismo">Organismo que Legaliza</label>
+          <select id="filterOrganismo" onchange="renderTable()">
+            <option value="">Todos los organismos</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterEstado">Estado del Trámite</label>
+          <select id="filterEstado" onchange="renderTable()">
+            <option value="">Todos los estados</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterFechaDesde">Fecha Desde</label>
+          <input type="date" id="filterFechaDesde" onchange="renderTable()">
+        </div>
+        <div class="filter-group">
+          <label for="filterFechaHasta">Fecha Hasta</label>
+          <input type="date" id="filterFechaHasta" onchange="renderTable()">
+        </div>
+      </div>
+    </section>
+
+    <!-- EDITABLE DATA TABLE -->
+    <section class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <button class="btn btn-gold can-insert" onclick="agregarFilaVacia()">+ Nuevo Trámite (Fila Vacía)</button>
+          <button class="btn btn-navy admin-only" onclick="abrirModalCatalogos()">📚 Gestionar Listas</button>
+          <button class="btn btn-outline admin-only" onclick="togglePanelAnchosColumnas()">↔️ Ancho de Columnas</button>
+          <button class="btn btn-outline" onclick="ordenarPorFecha('asc')">📅 Fecha ↑</button>
+          <button class="btn btn-outline" onclick="ordenarPorFecha('desc')">📅 Fecha ↓</button>
+          <button class="btn btn-outline" onclick="registrarConsultaManual()">👁️ Marcar Consulta</button>
+          <button class="btn btn-outline admin-only" onclick="restaurarDatosIniciales()">↺ Lote BES-23</button>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted);" id="lastActionSummary">
+          Sin movimientos recientes registrados.
+        </div>
+      </div>
+
+      <div class="col-widths-panel admin-only" id="colWidthsPanel">
+        <div class="col-widths-head">
+          <h3>↔️ Ajustar Ancho de Columnas (en píxeles)</h3>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline" style="padding:4px 10px; font-size:11.5px;" onclick="restaurarAnchosColumnas()">↺ Por Defecto</button>
+            <button class="btn btn-navy" style="padding:4px 10px; font-size:11.5px;" onclick="togglePanelAnchosColumnas()">Listo</button>
+          </div>
+        </div>
+        <div class="col-widths-grid" id="colWidthsGrid"></div>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="docsTable">
+          <thead>
+            <tr class="main-header-row">
+              <th data-col="no" style="width:54px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_no" oninput="autoResize(this); guardarTituloColumna('no', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('no')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="fecha" style="width:145px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_fecha" oninput="autoResize(this); guardarTituloColumna('fecha', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('fecha')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="cliente" style="width:225px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_cliente" oninput="autoResize(this); guardarTituloColumna('cliente', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('cliente')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="documento" style="width:255px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_documento" oninput="autoResize(this); guardarTituloColumna('documento', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('documento')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="registroCivil" style="width:215px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_registroCivil" oninput="autoResize(this); guardarTituloColumna('registroCivil', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('registroCivil')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="organismo" style="width:190px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_organismo" oninput="autoResize(this); guardarTituloColumna('organismo', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('organismo')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="estado" style="width:155px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_estado" oninput="autoResize(this); guardarTituloColumna('estado', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('estado')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="costo" style="width:125px;" class="col-costo">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" style="text-align:right;" id="th_costo" oninput="autoResize(this); guardarTituloColumna('costo', this.value)"></textarea>
+                  <button class="sort-btn" onclick="ordenarPorCampo('costo')" title="Ordenar">⇅</button>
+                </div>
+              </th>
+              <th data-col="observaciones" style="width:190px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_observaciones" oninput="autoResize(this); guardarTituloColumna('observaciones', this.value)"></textarea>
+                </div>
+              </th>
+              <th data-col="editadoPor" style="width:140px;">
+                <div class="th-edit-wrap">
+                  <textarea rows="1" class="th-input" id="th_editadoPor" oninput="autoResize(this); guardarTituloColumna('editadoPor', this.value)"></textarea>
+                </div>
+              </th>
+              <th style="width:50px; text-align:center; color:var(--gold); font-size:11px;" class="col-actions can-insert">ACC.</th>
+            </tr>
+
+            <tr class="header-filter-row">
+              <th>
+                <span class="header-filter-title">Filtro No.</span>
+                <input type="text" class="col-filter" id="fColNo" placeholder="#" oninput="renderTable()">
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Fecha</span>
+                <select class="col-filter" id="fColFecha" onchange="renderTable()">
+                  <option value="">Todas</option>
+                </select>
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Cliente</span>
+                <select class="col-filter" id="fColCliente" onchange="renderTable()">
+                  <option value="">Todos</option>
+                </select>
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Documento</span>
+                <select class="col-filter" id="fColDocumento" onchange="renderTable()">
+                  <option value="">Todos</option>
+                </select>
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Reg. Civil</span>
+                <select class="col-filter" id="fColRegistroCivil" onchange="renderTable()">
+                  <option value="">Todos</option>
+                </select>
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Organismo</span>
+                <select class="col-filter" id="fColOrganismo" onchange="renderTable()">
+                  <option value="">Todos</option>
+                </select>
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Estado</span>
+                <select class="col-filter" id="fColEstado" onchange="renderTable()">
+                  <option value="">Todos</option>
+                </select>
+              </th>
+              <th class="col-costo">
+                <span class="header-filter-title">Filtro Paga Mín</span>
+                <input type="number" class="col-filter" id="fColCosto" placeholder="Mín $" oninput="renderTable()">
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Obs.</span>
+                <input type="text" class="col-filter" id="fColObs" placeholder="Buscar..." oninput="renderTable()">
+              </th>
+              <th>
+                <span class="header-filter-title">Filtro Usuario</span>
+                <input type="text" class="col-filter" id="fColEditor" placeholder="Usuario..." oninput="renderTable()">
+              </th>
+              <th class="can-insert"></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="11" id="footerCount">TOTAL: 0 documentos</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL GESTIÓN DE USUARIOS Y PERMISOS (SOLO ADMINISTRADOR) -->
+  <div class="modal-backdrop" id="usersModal" onclick="if(event.target===this) cerrarModalUsuarios()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>👥 Usuarios y Permisos (Solo Administrador)</h3>
+        <button class="btn btn-light" style="padding:4px 10px;" onclick="cerrarModalUsuarios()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div class="auth-field" style="margin:0;">
+            <label for="newUserName">Nombre de Usuario</label>
+            <input type="text" id="newUserName" placeholder="Ej.: María López">
+          </div>
+          <div class="auth-field" style="margin:0;">
+            <label for="newUserPin">Clave / PIN</label>
+            <input type="text" id="newUserPin" placeholder="Ej.: 2026">
+          </div>
+          <div class="auth-field" style="margin:0;">
+            <label for="newUserPerm">Permiso</label>
+            <select id="newUserPerm">
+              <option value="inserta">Inserta datos</option>
+              <option value="consulta">Consulta datos</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-gold" style="margin-bottom:16px;" onclick="crearUsuario()">+ Crear Usuario</button>
+
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Clave / PIN</th>
+              <th>Permiso</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="usersListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CAMBIAR CONTRASEÑA DE ADMINISTRADOR -->
+  <div class="modal-backdrop" id="adminPassModal" onclick="if(event.target===this) cerrarModalCambioClaveAdmin()">
+    <div class="modal-box" style="max-width:430px;">
+      <div class="modal-head">
+        <h3>🔐 Cambiar Contraseña de Administrador</h3>
+        <button class="btn btn-light" style="padding:4px 10px;" onclick="cerrarModalCambioClaveAdmin()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-field">
+          <label for="currentAdminPass">Contraseña Actual</label>
+          <input type="password" id="currentAdminPass">
+        </div>
+        <div class="auth-field">
+          <label for="newAdminPass">Nueva Contraseña Segura</label>
+          <input type="password" id="newAdminPass" placeholder="Mínimo 6 caracteres">
+        </div>
+        <div class="auth-field">
+          <label for="confirmAdminPass">Confirmar Nueva Contraseña</label>
+          <input type="password" id="confirmAdminPass">
+        </div>
+        <button class="btn btn-gold" style="width:100%; justify-content:center;" onclick="guardarNuevaClaveAdmin()">Actualizar Contraseña</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PARA GESTIONAR LISTAS -->
+  <div class="modal-backdrop" id="catalogModal" onclick="if(event.target===this) cerrarModalCatalogos()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📚 Gestionar Listas Desplegables de la Tabla</h3>
+        <button class="btn btn-light" style="padding:4px 10px;" onclick="cerrarModalCatalogos()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cat-tabs" id="catTabs">
+          <button class="cat-tab active" data-cat="estado" onclick="switchCatalogTab('estado')">Estados</button>
+          <button class="cat-tab" data-cat="organismo" onclick="switchCatalogTab('organismo')">Organismos</button>
+          <button class="cat-tab" data-cat="registroCivil" onclick="switchCatalogTab('registroCivil')">Registros Civiles</button>
+          <button class="cat-tab" data-cat="documento" onclick="switchCatalogTab('documento')">Tipos de Documento</button>
+          <button class="cat-tab" data-cat="cliente" onclick="switchCatalogTab('cliente')">Clientes</button>
+          <button class="cat-tab" data-cat="observaciones" onclick="switchCatalogTab('observaciones')">Observaciones</button>
+        </div>
+
+        <div class="cat-add-row">
+          <input type="text" id="newCatalogItemInput" placeholder="Escribe la nueva opción para agregar a la lista..." onkeydown="if(event.key==='Enter') addCatalogItemFromModal()">
+          <button class="btn btn-gold" onclick="addCatalogItemFromModal()">+ Agregar Opción</button>
+        </div>
+
+        <div class="cat-list" id="catalogChipsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE AUDITORÍA -->
+  <div class="modal-backdrop" id="activityModal" onclick="if(event.target===this) cerrarModalActividad()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📋 Registro de Quién Entra, Quién Inserta/Edita y Quién Consulta</h3>
+        <button class="btn btn-light" style="padding:4px 10px;" onclick="cerrarModalActividad()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:12px; color:var(--text-muted);">Historial de ingresos, inserciones/ediciones y consultas.</span>
+          <button class="btn btn-outline admin-only" style="padding:5px 10px; font-size:12px;" onclick="limpiarBitacora()">Limpiar Bitácora</button>
+        </div>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Fecha / Hora</th>
+              <th>Usuario</th>
+              <th>Permiso / Rol</th>
+              <th>Acción</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="activityLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BANNER -->
+  <footer class="bottom-banner" id="bottomBanner">
+    <div class="creator-info">
+      <div>Creado por:</div>
+      <div><strong>Ernesto Villivá Ibañez</strong></div>
+      <div class="creator-role">IT MANAGER</div>
+    </div>
+    <div class="version-badge">
+      <div><strong style="color:var(--gold);" id="txtFooterTitle">CONSULTORESMAS Internacional • Sistema de Control de Legalizaciones</strong></div>
+      <div id="versionTimestamp">Versión v4.8 — Títulos y Textos Editables por Admin</div>
+    </div>
+  </footer>
+
+<script>
+  const STORAGE_KEY = 'consultores_bufete_legalizaciones_v3';
+  const FEE_STORAGE_KEY = 'consultores_bufete_default_fee_v3';
+  const CATALOGS_STORAGE_KEY = 'consultores_bufete_catalogs_v3';
+  const COL_WIDTHS_STORAGE_KEY = 'consultores_bufete_col_widths_v3';
+  const COL_TITLES_STORAGE_KEY = 'consultores_bufete_col_titles_v1';
+  const TEXTS_STORAGE_KEY = 'consultores_bufete_system_texts_v1';
+  const AUDIT_STORAGE_KEY = 'consultores_bufete_audit_log_v3';
+  const ADMIN_PASS_STORAGE_KEY = 'consultores_bufete_admin_pass_v1';
+  const USERS_STORAGE_KEY = 'consultores_bufete_users_v1';
+  const SESSION_STORAGE_KEY = 'consultores_bufete_session_v1';
+  const CUSTOM_UI_STORAGE_KEY = 'consultores_bufete_custom_ui_v1';
+
+  const DEFAULT_ADMIN_PASS = '123456789';
+
+  const DEFAULT_COL_TITLES = {
+    no: 'No.',
+    fecha: 'Fecha',
+    cliente: 'Cliente',
+    documento: 'Tipo de Documento',
+    registroCivil: 'REGISTRO CIVIL',
+    organismo: 'Organismo Legaliza',
+    estado: 'Estado',
+    costo: 'Paga / Costo ($)',
+    observaciones: 'Observaciones',
+    editadoPor: 'Insertado / Editado'
+  };
+
+  const DEFAULT_SYSTEM_TEXTS = {
+    brandTitle: 'CONSULTORESMAS',
+    brandSub: 'Internacional',
+    brandTagline: 'Tramitaciones — Control de Documentos a Legalizar',
+    kpi1: 'Total Documentos',
+    kpi2: 'En Trámite / Procesando',
+    kpi3: 'Legalizados / Listos',
+    kpi4: 'Ingreso Total (Paga)',
+    footerTitle: 'CONSULTORESMAS Internacional • Sistema de Control de Legalizaciones'
+  };
+
+  const DEFAULT_COL_WIDTHS = {
+    no: 54,
+    fecha: 145,
+    cliente: 225,
+    documento: 255,
+    registroCivil: 215,
+    organismo: 190,
+    estado: 155,
+    costo: 125,
+    observaciones: 190,
+    editadoPor: 140
+  };
+
+  const DEFAULT_CATALOGS = {
+    estado: ['En trámite', 'Procesando', 'Legalizado', 'Pendiente', 'Observado'],
+    organismo: [
+      'MINJUS / MINREX',
+      'MINSAP / MINREX',
+      'MINED / MINREX',
+      'MES / MINREX',
+      'TSP / MINREX',
+      'BES / Consultoría'
+    ],
+    registroCivil: [
+      'Registro Civil',
+      'Registro Civil Centro Habana',
+      'Registro Civil Plaza',
+      'Registro Civil Diez de Octubre',
+      'Registro Civil Playa',
+      'Registro Civil Cienfuegos',
+      'Registro Especial MINJUS'
+    ],
+    documento: [
+      'Certificación de Nacimiento en Extracto',
+      'Certificación de Matrimonio',
+      'Certificación Fe de Soltería',
+      'Certificación de Antecedentes Penales',
+      'Certificación de Notas de Estomatología',
+      'Certificación de Notas de Medicina',
+      'Planes Temáticos de Medicina',
+      'Título de Medicina',
+      'Título de Secundaria Básica',
+      'Certificación y Sentencias de Tribunales'
+    ],
+    cliente: [],
+    observaciones: ['GIRÓN', 'RECOGIDO', 'URGENTE', 'EN FIRMA']
+  };
+
+  const INITIAL_DATA = [
+    { id: 1, no: 1, fecha: '2026-09-08', cliente: 'Raynelis Blanco Guzmán', documento: 'Certificación de Notas de Estomatología', registroCivil: '', organismo: 'MINSAP / MINREX', estado: 'En trámite', costo: 500, observaciones: 'GIRÓN', editadoPor: 'Sistema' },
+    { id: 2, no: 2, fecha: '2026-09-22', cliente: 'María Josefa Lara Suárez', documento: 'Certificación de Nacimiento en Extracto', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'Legalizado', costo: 500, observaciones: 'RECOGIDO', editadoPor: 'Sistema' },
+    { id: 3, no: 3, fecha: '2026-11-09', cliente: 'Yamila Blanco Arias', documento: 'Certificación de Antecedentes Penales', registroCivil: '', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 4, no: 4, fecha: '2026-11-09', cliente: 'Yamila Blanco Arias', documento: 'Certificación de Nacimiento en Extracto', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 5, no: 5, fecha: '2026-11-09', cliente: 'Lianet Matos Matos', documento: 'Certificación de Antecedentes Penales', registroCivil: '', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 6, no: 6, fecha: '2026-11-17', cliente: 'Adrián Ruíz Balboa', documento: 'Título de Secundaria Básica', registroCivil: '', organismo: 'MINED / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 7, no: 7, fecha: '2026-11-17', cliente: 'Halim García Gendis', documento: 'Certificación de Matrimonio', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 8, no: 8, fecha: '2026-11-17', cliente: 'Jorge Suárez Cuok', documento: 'Certificación de Matrimonio', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 9, no: 9, fecha: '2026-11-17', cliente: 'Eberto García Silvera', documento: 'Certificación de Notas de Medicina', registroCivil: '', organismo: 'MINSAP / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 10, no: 10, fecha: '2026-11-17', cliente: 'Eberto García Silvera', documento: 'Planes Temáticos de Medicina', registroCivil: '', organismo: 'MINSAP / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 11, no: 11, fecha: '2026-11-17', cliente: 'Eberto García Silvera', documento: 'Título de Medicina', registroCivil: '', organismo: 'MINSAP / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 12, no: 12, fecha: '2026-11-19', cliente: 'Juana Luisa Álvarez Condes', documento: 'Certificación de Nacimiento en Extracto', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 13, no: 13, fecha: '2026-11-19', cliente: 'Yuniel Sotelo Gutiérrez', documento: 'Certificación de Nacimiento en Extracto', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 14, no: 14, fecha: '2026-11-19', cliente: 'Yuniel Sotelo Gutiérrez', documento: 'Certificación Fe de Soltería', registroCivil: 'Registro Civil', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 15, no: 15, fecha: '2026-11-19', cliente: 'Lourdes Cristina Vega Aguilera', documento: 'Certificación y Sentencias de Tribunales', registroCivil: '', organismo: 'TSP / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' },
+    { id: 16, no: 16, fecha: '2026-11-19', cliente: 'Juana Luisa Álvarez Condes', documento: 'Certificación de Antecedentes Penales', registroCivil: '', organismo: 'MINJUS / MINREX', estado: 'En trámite', costo: 500, observaciones: '', editadoPor: 'Sistema' }
+  ];
+
+  let adminPass = DEFAULT_ADMIN_PASS;
+  let users = [];
+  let session = { user: '', isAdmin: false, perm: 'consulta' };
+  let auditLog = [];
+  let records = [];
+  let catalogs = {};
+  let columnWidths = { ...DEFAULT_COL_WIDTHS };
+  let columnTitles = { ...DEFAULT_COL_TITLES };
+  let systemTexts = { ...DEFAULT_SYSTEM_TEXTS };
+  let activeCatalogTab = 'estado';
+  let sortState = { field: '', dir: 'asc' };
+
+  function cargarSeguridad() {
+    adminPass = localStorage.getItem(ADMIN_PASS_STORAGE_KEY) || DEFAULT_ADMIN_PASS;
+    try {
+      const rawUsers = localStorage.getItem(USERS_STORAGE_KEY);
+      users = rawUsers ? JSON.parse(rawUsers) : [];
+    } catch (e) { users = []; }
+  }
+
+  function toggleLoginModeInputs() {
+    const mode = document.getElementById('loginMode').value;
+    const userField = document.getElementById('loginUserField');
+    const lbl = document.getElementById('loginSecretLabel');
+    if (mode === 'admin') {
+      userField.style.display = 'none';
+      lbl.textContent = 'Contraseña de Administrador';
+    } else {
+      userField.style.display = 'flex';
+      lbl.textContent = 'PIN / Clave de Usuario';
+    }
+  }
+
+  function intentarAcceso() {
+    const mode = document.getElementById('loginMode').value;
+    const secret = document.getElementById('loginSecretInput').value.trim();
+    const errEl = document.getElementById('authError');
+
+    if (mode === 'admin') {
+      if (secret !== adminPass) {
+        errEl.textContent = 'Contraseña de Administrador incorrecta.';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      session = { user: 'Administrador', isAdmin: true, perm: 'admin' };
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+      aplicarEstadoSesion();
+      registrarEvento('ENTRADA', 'Entró como Administrador');
+      registrarEvento('CONSULTA', 'Consultó el tablero');
+      document.getElementById('authOverlay').classList.add('hidden');
+      document.getElementById('loginSecretInput').value = '';
+      renderTable();
+      return;
+    }
+
+    const userName = document.getElementById('loginUserName').value.trim();
+    if (!userName) {
+      errEl.textContent = 'Escribe tu nombre de usuario.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const found = users.find(u => u.name.toLowerCase() === userName.toLowerCase() && u.pin === secret);
+    if (!found) {
+      errEl.textContent = 'Usuario o clave/PIN incorrecto. Verifica con el Administrador.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    errEl.style.display = 'none';
+    session = { user: found.name, isAdmin: false, perm: found.perm };
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    aplicarEstadoSesion();
+    registrarEvento('ENTRADA', `Entró con permiso: ${found.perm === 'inserta' ? 'Inserta datos' : 'Consulta datos'}`);
+    registrarEvento('CONSULTA', 'Consultó los documentos de la tabla');
+    document.getElementById('authOverlay').classList.add('hidden');
+    document.getElementById('loginSecretInput').value = '';
+    renderTable();
+  }
+
+  function cerrarSesion() {
+    if (session.user) registrarEvento('SALIDA', 'Cerró sesión');
+    session = { user: '', isAdmin: false, perm: 'consulta' };
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+    aplicarEstadoSesion();
+    document.getElementById('authOverlay').classList.remove('hidden');
+    toggleLoginModeInputs();
+  }
+
+  function aplicarEstadoSesion() {
+    const isAdmin = !!session.isAdmin;
+    const canInsert = isAdmin || session.perm === 'inserta';
+    document.body.classList.toggle('is-admin', isAdmin);
+    document.body.classList.toggle('perm-consulta', !canInsert);
+
+    document.querySelectorAll('textarea.th-input').forEach(th => {
+      th.readOnly = !isAdmin;
+    });
+
+    document.getElementById('activeUserLabel').textContent = session.user || 'Invitado';
+    const badge = document.getElementById('activeRoleBadge');
+    if (isAdmin) {
+      badge.textContent = 'Administrador';
+      badge.className = 'role-badge-admin';
+    } else if (session.perm === 'inserta') {
+      badge.textContent = 'Inserta datos';
+      badge.className = 'role-badge-inserta';
+    } else {
+      badge.textContent = 'Consulta datos';
+      badge.className = 'role-badge-consulta';
+    }
+  }
+
+  function esAdmin() {
+    if (!session.isAdmin) {
+      alert('Solo el usuario Administrador puede realizar este ajuste.');
+      return false;
+    }
+    return true;
+  }
+
+  function puedeInsertar() {
+    if (session.isAdmin || session.perm === 'inserta') return true;
+    alert('Tu permiso es "Consulta datos" (solo lectura). Solicita permiso de "Inserta datos" al Administrador.');
+    return false;
+  }
+
+  function aplicarTitulosColumnasAlDOM() {
+    Object.keys(DEFAULT_COL_TITLES).forEach(col => {
+      const el = document.getElementById('th_' + col);
+      if (el) {
+        const val = columnTitles[col] !== undefined ? columnTitles[col] : DEFAULT_COL_TITLES[col];
+        if (document.activeElement !== el) el.value = val;
+        autoResize(el);
+      }
+    });
+  }
+
+  function guardarTituloColumna(col, value) {
+    if (!session.isAdmin) {
+      aplicarTitulosColumnasAlDOM();
+      return;
+    }
+    columnTitles[col] = value;
+    localStorage.setItem(COL_TITLES_STORAGE_KEY, JSON.stringify(columnTitles));
+    autoSave(true, `Editó título de columna "${col}" a "${value}"`);
+  }
+
+  function aplicarTextosSistemaAlDOM() {
+    const map = [
+      ['txtBrandTitle', 'brandTitle', 'cfgBrandTitle'],
+      ['txtBrandSub', 'brandSub', 'cfgBrandSub'],
+      ['txtBrandTagline', 'brandTagline', 'cfgBrandTagline'],
+      ['lblKpi1', 'kpi1', 'cfgKpi1'],
+      ['lblKpi2', 'kpi2', 'cfgKpi2'],
+      ['lblKpi3', 'kpi3', 'cfgKpi3'],
+      ['lblKpi4', 'kpi4', 'cfgKpi4'],
+      ['txtFooterTitle', 'footerTitle', 'cfgFooterTitle']
+    ];
+    map.forEach(([domId, key, inputId]) => {
+      const val = systemTexts[key] !== undefined ? systemTexts[key] : DEFAULT_SYSTEM_TEXTS[key];
+      const domEl = document.getElementById(domId);
+      if (domEl) domEl.textContent = val;
+      const inpEl = document.getElementById(inputId);
+      if (inpEl && document.activeElement !== inpEl) inpEl.value = val;
+    });
+  }
+
+  function aplicarTextosDesdeInputs() {
+    if (!session.isAdmin) return;
+    systemTexts = {
+      brandTitle: document.getElementById('cfgBrandTitle').value,
+      brandSub: document.getElementById('cfgBrandSub').value,
+      brandTagline: document.getElementById('cfgBrandTagline').value,
+      kpi1: document.getElementById('cfgKpi1').value,
+      kpi2: document.getElementById('cfgKpi2').value,
+      kpi3: document.getElementById('cfgKpi3').value,
+      kpi4: document.getElementById('cfgKpi4').value,
+      footerTitle: document.getElementById('cfgFooterTitle').value
+    };
+    localStorage.setItem(TEXTS_STORAGE_KEY, JSON.stringify(systemTexts));
+    aplicarTextosSistemaAlDOM();
+    autoSave(true);
+  }
+
+  function restaurarTextosPorDefecto() {
+    if (!esAdmin()) return;
+    if (confirm('¿Restaurar los títulos de columnas y textos internos por defecto?')) {
+      columnTitles = { ...DEFAULT_COL_TITLES };
+      systemTexts = { ...DEFAULT_SYSTEM_TEXTS };
+      localStorage.setItem(COL_TITLES_STORAGE_KEY, JSON.stringify(columnTitles));
+      localStorage.setItem(TEXTS_STORAGE_KEY, JSON.stringify(systemTexts));
+      aplicarTitulosColumnasAlDOM();
+      aplicarTextosSistemaAlDOM();
+      autoSave(true, 'Restauró textos y títulos de columnas por defecto');
+    }
+  }
+
+  function registrarEvento(accion, detalle) {
+    const now = new Date();
+    const permLabel = session.isAdmin
+      ? 'Administrador'
+      : (session.perm === 'inserta' ? 'Inserta datos' : 'Consulta datos');
+    auditLog.unshift({
+      id: Date.now() + Math.random(),
+      fechaHora: now.toLocaleString('es-ES'),
+      usuario: session.user || 'Anónimo',
+      rol: permLabel,
+      accion,
+      detalle
+    });
+    if (auditLog.length > 300) auditLog = auditLog.slice(0, 300);
+    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditLog));
+    actualizarResumenActividad();
+  }
+
+  function actualizarResumenActividad() {
+    const el = document.getElementById('lastActionSummary');
+    if (!el) return;
+    if (!auditLog.length) {
+      el.textContent = 'Sin movimientos recientes registrados.';
+      return;
+    }
+    const last = auditLog[0];
+    el.textContent = `Último: ${last.usuario} (${last.rol}) — ${last.accion}: ${last.detalle} [${last.fechaHora}]`;
+  }
+
+  function registrarConsultaManual() {
+    registrarEvento('CONSULTA', `Consultó ${getFilteredRecords().length} registro(s) filtrados`);
+    alert('Consulta registrada en la bitácora.');
+  }
+
+  function abrirModalUsuarios() {
+    if (!esAdmin()) return;
+    renderUsersTable();
+    document.getElementById('usersModal').classList.add('open');
+  }
+
+  function cerrarModalUsuarios() {
+    document.getElementById('usersModal').classList.remove('open');
+  }
+
+  function crearUsuario() {
+    if (!esAdmin()) return;
+    const name = document.getElementById('newUserName').value.trim();
+    const pin = document.getElementById('newUserPin').value.trim();
+    const perm = document.getElementById('newUserPerm').value;
+    if (!name || !pin) {
+      alert('Ingresa nombre de usuario y clave/PIN.');
+      return;
+    }
+    if (users.some(u => u.name.toLowerCase() === name.toLowerCase())) {
+      alert('Ya existe un usuario con ese nombre.');
+      return;
+    }
+    users.push({ id: Date.now(), name, pin, perm });
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    registrarEvento('ADMIN', `Creó usuario "${name}" con permiso "${perm === 'inserta' ? 'Inserta datos' : 'Consulta datos'}"`);
+    document.getElementById('newUserName').value = '';
+    document.getElementById('newUserPin').value = '';
+    renderUsersTable();
+  }
+
+  function cambiarPermisoUsuario(id, nuevoPerm) {
+    if (!esAdmin()) return;
+    const u = users.find(x => x.id === id);
+    if (!u) return;
+    u.perm = nuevoPerm;
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    registrarEvento('ADMIN', `Cambió permiso de "${u.name}" a "${nuevoPerm === 'inserta' ? 'Inserta datos' : 'Consulta datos'}"`);
+    renderUsersTable();
+  }
+
+  function eliminarUsuario(id) {
+    if (!esAdmin()) return;
+    const u = users.find(x => x.id === id);
+    if (!u) return;
+    if (confirm(`¿Eliminar al usuario "${u.name}"?`)) {
+      users = users.filter(x => x.id !== id);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+      registrarEvento('ADMIN', `Eliminó usuario "${u.name}"`);
+      renderUsersTable();
+    }
+  }
+
+  function renderUsersTable() {
+    const tbody = document.getElementById('usersListBody');
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td><strong>${escapeHtml(u.name)}</strong></td>
+        <td><code>${escapeHtml(u.pin)}</code></td>
+        <td>
+          <select onchange="cambiarPermisoUsuario(${u.id}, this.value)">
+            <option value="inserta" ${u.perm === 'inserta' ? 'selected' : ''}>Inserta datos</option>
+            <option value="consulta" ${u.perm === 'consulta' ? 'selected' : ''}>Consulta datos</option>
+          </select>
+        </td>
+        <td><button class="btn-del" onclick="eliminarUsuario(${u.id})">✕</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="4">Aún no hay usuarios creados por el Administrador.</td></tr>';
+  }
+
+  function abrirModalCambioClaveAdmin() {
+    if (!esAdmin()) return;
+    document.getElementById('currentAdminPass').value = '';
+    document.getElementById('newAdminPass').value = '';
+    document.getElementById('confirmAdminPass').value = '';
+    document.getElementById('adminPassModal').classList.add('open');
+  }
+
+  function cerrarModalCambioClaveAdmin() {
+    document.getElementById('adminPassModal').classList.remove('open');
+  }
+
+  function guardarNuevaClaveAdmin() {
+    if (!esAdmin()) return;
+    const curr = document.getElementById('currentAdminPass').value.trim();
+    const next = document.getElementById('newAdminPass').value.trim();
+    const conf = document.getElementById('confirmAdminPass').value.trim();
+
+    if (curr !== adminPass) {
+      alert('La contraseña actual no es correcta.');
+      return;
+    }
+    if (next.length < 6) {
+      alert('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (next !== conf) {
+      alert('La confirmación no coincide con la nueva contraseña.');
+      return;
+    }
+    adminPass = next;
+    localStorage.setItem(ADMIN_PASS_STORAGE_KEY, adminPass);
+    registrarEvento('ADMIN', 'Actualizó la contraseña del Administrador');
+    cerrarModalCambioClaveAdmin();
+    alert('Contraseña de Administrador actualizada con éxito.');
+  }
+
+  function abrirModalActividad() {
+    registrarEvento('CONSULTA', 'Abrió el registro de actividad');
+    const tbody = document.getElementById('activityLogBody');
+    tbody.innerHTML = auditLog.map(ev => `
+      <tr>
+        <td>${escapeHtml(ev.fechaHora)}</td>
+        <td><strong>${escapeHtml(ev.usuario)}</strong></td>
+        <td>${escapeHtml(ev.rol)}</td>
+        <td><strong>${escapeHtml(ev.accion)}</strong></td>
+        <td>${escapeHtml(ev.detalle)}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="5">No hay eventos registrados.</td></tr>';
+    document.getElementById('activityModal').classList.add('open');
+  }
+
+  function cerrarModalActividad() {
+    document.getElementById('activityModal').classList.remove('open');
+  }
+
+  function limpiarBitacora() {
+    if (!esAdmin()) return;
+    if (confirm('¿Borrar el historial de actividad?')) {
+      auditLog = [];
+      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditLog));
+      abrirModalActividad();
+      actualizarResumenActividad();
+    }
+  }
+
+  function init() {
+    cargarSeguridad();
+    try {
+      const savedAudit = localStorage.getItem(AUDIT_STORAGE_KEY);
+      auditLog = savedAudit ? JSON.parse(savedAudit) : [];
+    } catch (e) { auditLog = []; }
+
+    try {
+      const savedSession = localStorage.getItem(SESSION_STORAGE_KEY);
+      if (savedSession) {
+        const parsed = JSON.parse(savedSession);
+        if (parsed && parsed.user) {
+          session = parsed;
+          document.getElementById('authOverlay').classList.add('hidden');
+          registrarEvento('CONSULTA', 'Reanudó sesión y consultó el tablero');
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const savedTitles = localStorage.getItem(COL_TITLES_STORAGE_KEY);
+      if (savedTitles) columnTitles = { ...DEFAULT_COL_TITLES, ...JSON.parse(savedTitles) };
+    } catch (e) { columnTitles = { ...DEFAULT_COL_TITLES }; }
+
+    try {
+      const savedTexts = localStorage.getItem(TEXTS_STORAGE_KEY);
+      if (savedTexts) systemTexts = { ...DEFAULT_SYSTEM_TEXTS, ...JSON.parse(savedTexts) };
+    } catch (e) { systemTexts = { ...DEFAULT_SYSTEM_TEXTS }; }
+
+    toggleLoginModeInputs();
+    aplicarEstadoSesion();
+    aplicarTitulosColumnasAlDOM();
+    aplicarTextosSistemaAlDOM();
+    actualizarResumenActividad();
+
+    const savedFee = localStorage.getItem(FEE_STORAGE_KEY);
+    if (savedFee !== null) {
+      document.getElementById('defaultFeeInput').value = savedFee;
+    }
+
+    const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('consultores_bufete_legalizaciones_v2');
+    if (saved) {
+      try { records = JSON.parse(saved); } catch (e) { records = JSON.parse(JSON.stringify(INITIAL_DATA)); }
+    } else {
+      records = JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    const savedCatalogs = localStorage.getItem(CATALOGS_STORAGE_KEY);
+    if (savedCatalogs) {
+      try { catalogs = { ...JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), ...JSON.parse(savedCatalogs) }; }
+      catch (e) { catalogs = JSON.parse(JSON.stringify(DEFAULT_CATALOGS)); }
+    } else {
+      catalogs = JSON.parse(JSON.stringify(DEFAULT_CATALOGS));
+    }
+
+    const savedWidths = localStorage.getItem(COL_WIDTHS_STORAGE_KEY);
+    if (savedWidths) {
+      try { columnWidths = { ...DEFAULT_COL_WIDTHS, ...JSON.parse(savedWidths) }; }
+      catch (e) { columnWidths = { ...DEFAULT_COL_WIDTHS }; }
+    } else {
+      columnWidths = { ...DEFAULT_COL_WIDTHS };
+    }
+    applyColumnWidths();
+
+    syncCatalogsFromRecords();
+    autoSave(false);
+    actualizarVersionBanner();
+    populateFilterDropdowns();
+    renderTable();
+  }
+
+  function syncCatalogsFromRecords() {
+    const fields = ['estado', 'organismo', 'registroCivil', 'documento', 'cliente', 'observaciones'];
+    fields.forEach(f => {
+      if (!Array.isArray(catalogs[f])) catalogs[f] = [];
+      records.forEach(r => {
+        const val = String(r[f] || '').trim();
+        if (val && !catalogs[f].includes(val)) catalogs[f].push(val);
+      });
+    });
+    localStorage.setItem(CATALOGS_STORAGE_KEY, JSON.stringify(catalogs));
+  }
+
+  function addToCatalog(field, value) {
+    const clean = String(value || '').trim();
+    if (!clean) return false;
+    if (!Array.isArray(catalogs[field])) catalogs[field] = [];
+    if (!catalogs[field].includes(clean)) {
+      catalogs[field].push(clean);
+      localStorage.setItem(CATALOGS_STORAGE_KEY, JSON.stringify(catalogs));
+      return true;
+    }
+    return false;
+  }
+
+  function actualizarVersionBanner() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const fechaStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    document.getElementById('versionTimestamp').textContent = `Versión v4.8 — Actualizado: ${fechaStr}`;
+  }
+
+  const DB_FILENAME = 'consultores_bufete_db.json';
+  let folderDirHandle = null;
+
+  function construirPayloadBaseDatos() {
+    return {
+      app: 'CONSULTORES BUFETE',
+      version: '4.8',
+      exportedAt: new Date().toISOString(),
+      defaultFee: parseFloat(document.getElementById('defaultFeeInput').value) || 500,
+      colWidths: columnWidths,
+      colTitles: columnTitles,
+      systemTexts: systemTexts,
+      catalogs: catalogs,
+      customUI: customUI,
+      users: users,
+      auditLog: auditLog,
+      records: records
+    };
+  }
+
+  function aplicarPayloadBaseDatos(data) {
+    if (!data || !Array.isArray(data.records)) throw new Error('Formato no válido.');
+    records = data.records;
+    if (Array.isArray(data.users)) {
+      users = data.users;
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    }
+    if (Array.isArray(data.auditLog)) {
+      auditLog = data.auditLog;
+      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditLog));
+      actualizarResumenActividad();
+    }
+    if (data.colWidths) {
+      columnWidths = { ...DEFAULT_COL_WIDTHS, ...data.colWidths };
+      localStorage.setItem(COL_WIDTHS_STORAGE_KEY, JSON.stringify(columnWidths));
+      applyColumnWidths();
+    }
+    if (data.colTitles) {
+      columnTitles = { ...DEFAULT_COL_TITLES, ...data.colTitles };
+      localStorage.setItem(COL_TITLES_STORAGE_KEY, JSON.stringify(columnTitles));
+      aplicarTitulosColumnasAlDOM();
+    }
+    if (data.systemTexts) {
+      systemTexts = { ...DEFAULT_SYSTEM_TEXTS, ...data.systemTexts };
+      localStorage.setItem(TEXTS_STORAGE_KEY, JSON.stringify(systemTexts));
+      aplicarTextosSistemaAlDOM();
+    }
+    if (data.customUI) {
+      customUI = { ...DEFAULT_CUSTOM_UI, ...data.customUI };
+      localStorage.setItem(CUSTOM_UI_STORAGE_KEY, JSON.stringify(customUI));
+      volcarPersonalizacionAInputs();
+      aplicarPersonalizacionAlDOM(false);
+    }
+    if (data.catalogs) {
+      catalogs = { ...JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), ...data.catalogs };
+    }
+    syncCatalogsFromRecords();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    localStorage.setItem(CATALOGS_STORAGE_KEY, JSON.stringify(catalogs));
+    populateFilterDropdowns();
+    renderTable();
+  }
+
+  async function escribirBaseDatosEnCarpeta(dirHandle, silent = false) {
+    if (!dirHandle) return false;
+    try {
+      const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') {
+        const req = await dirHandle.requestPermission({ mode: 'readwrite' });
+        if (req !== 'granted') return false;
+      }
+      const fileHandle = await dirHandle.getFileHandle(DB_FILENAME, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(JSON.stringify(construirPayloadBaseDatos(), null, 2));
+      await writable.close();
+      if (!silent) alert(`Base de datos guardada en "${dirHandle.name}/${DB_FILENAME}".`);
+      return true;
+    } catch (err) {
+      if (!silent) descargarRespaldoJSON();
+      return false;
+    }
+  }
+
+  function descargarRespaldoJSON() {
+    const blob = new Blob([JSON.stringify(construirPayloadBaseDatos(), null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = DB_FILENAME;
+    a.click();
+  }
+
+  async function configurarYGuardarEnCarpeta() {
+    if (!esAdmin()) return;
+    if (typeof window.showDirectoryPicker === 'function') {
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        folderDirHandle = dirHandle;
+        await escribirBaseDatosEnCarpeta(dirHandle, false);
+        document.getElementById('btnFolderSave').textContent = `📁 ${dirHandle.name}`;
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    descargarRespaldoJSON();
+  }
+
+  async function restaurarDesdeRespaldo() {
+    if (!esAdmin()) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        aplicarPayloadBaseDatos(parsed);
+        alert('Base de datos restaurada.');
+      } catch (err) {
+        alert('Error al restaurar: ' + err.message);
+      }
+    };
+    input.click();
+  }
+
+  function autoSave(showFlash = true, detalleAudit = '') {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    localStorage.setItem(CATALOGS_STORAGE_KEY, JSON.stringify(catalogs));
+    if (detalleAudit) registrarEvento('EDICIÓN / INSERCIÓN', detalleAudit);
+    actualizarVersionBanner();
+    if (folderDirHandle) escribirBaseDatosEnCarpeta(folderDirHandle, true);
+    if (showFlash) {
+      const ind = document.getElementById('saveIndicator');
+      ind.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+  }
+
+  function actualizarTarifaDefecto() {
+    if (!esAdmin()) return;
+    const val = parseFloat(document.getElementById('defaultFeeInput').value) || 0;
+    localStorage.setItem(FEE_STORAGE_KEY, val);
+  }
+
+  function aplicarTarifaATodos() {
+    if (!esAdmin()) return;
+    const val = parseFloat(document.getElementById('defaultFeeInput').value) || 0;
+    if (confirm(`¿Aplicar $${val.toFixed(2)} a todos los registros?`)) {
+      records.forEach(r => { r.costo = val; r.editadoPor = session.user; });
+      autoSave(true, `Aplicó tarifa base de $${val.toFixed(2)} a todos los registros`);
+      renderTable();
+    }
+  }
+
+  function populateFilterDropdowns() {
+    const setOptions = (selectId, values, defaultLabel) => {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = `<option value="">${defaultLabel}</option>`;
+      [...new Set(values.filter(Boolean))].sort().forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      });
+      if ([...sel.options].some(o => o.value === currentVal)) sel.value = currentVal;
+    };
+
+    setOptions('filterRegistroCivil', [...catalogs.registroCivil, ...records.map(r => r.registroCivil)], 'Todos los Registros Civiles');
+    setOptions('fColRegistroCivil', [...catalogs.registroCivil, ...records.map(r => r.registroCivil)], 'Todos');
+    setOptions('filterOrganismo', [...catalogs.organismo, ...records.map(r => r.organismo)], 'Todos los organismos');
+    setOptions('fColOrganismo', [...catalogs.organismo, ...records.map(r => r.organismo)], 'Todos');
+    setOptions('filterEstado', [...catalogs.estado, ...records.map(r => r.estado)], 'Todos los estados');
+    setOptions('fColEstado', [...catalogs.estado, ...records.map(r => r.estado)], 'Todos');
+    setOptions('fColFecha', records.map(r => r.fecha), 'Todas');
+    setOptions('fColCliente', [...catalogs.cliente, ...records.map(r => r.cliente)], 'Todos');
+    setOptions('fColDocumento', [...catalogs.documento, ...records.map(r => r.documento)], 'Todos');
+  }
+
+  function refrescarOpcionesComboEnTabla(field) {
+    const list = catalogs[field] || [];
+    document.querySelectorAll(`.combo-cell[data-combo-field="${field}"] select.combo-picker`).forEach(sel => {
+      const optsHtml = `<option value="" disabled selected>▾</option>` +
+        list.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('') +
+        `<option value="__ADD_NEW__">➕ Añadir nuevo...</option>`;
+      sel.innerHTML = optsHtml;
+      sel.selectedIndex = 0;
+    });
+  }
+
+  function getFilteredRecords() {
+    const qGlobal = document.getElementById('globalSearch').value.toLowerCase().trim();
+    const fRegGlobal = document.getElementById('filterRegistroCivil').value;
+    const fOrgGlobal = document.getElementById('filterOrganismo').value;
+    const fEstGlobal = document.getElementById('filterEstado').value;
+    const fDesde = document.getElementById('filterFechaDesde').value;
+    const fHasta = document.getElementById('filterFechaHasta').value;
+
+    const cNo = document.getElementById('fColNo').value.trim();
+    const cFecha = document.getElementById('fColFecha').value;
+    const cCliente = document.getElementById('fColCliente').value;
+    const cDoc = document.getElementById('fColDocumento').value;
+    const cReg = document.getElementById('fColRegistroCivil').value;
+    const cOrg = document.getElementById('fColOrganismo').value;
+    const cEst = document.getElementById('fColEstado').value;
+    const cCosto = parseFloat(document.getElementById('fColCosto').value);
+    const cObs = document.getElementById('fColObs').value.toLowerCase().trim();
+    const cEd = document.getElementById('fColEditor').value.toLowerCase().trim();
+
+    return records.filter(r => {
+      if (qGlobal) {
+        const haystack = `${r.no} ${r.fecha} ${r.cliente} ${r.documento} ${r.registroCivil} ${r.organismo} ${r.estado} ${r.observaciones} ${r.editadoPor || ''}`.toLowerCase();
+        if (!haystack.includes(qGlobal)) return false;
+      }
+      if (fRegGlobal && r.registroCivil !== fRegGlobal) return false;
+      if (fOrgGlobal && r.organismo !== fOrgGlobal) return false;
+      if (fEstGlobal && r.estado !== fEstGlobal) return false;
+      if (fDesde && (!r.fecha || r.fecha < fDesde)) return false;
+      if (fHasta && (!r.fecha || r.fecha > fHasta)) return false;
+      if (cNo && String(r.no) !== cNo) return false;
+      if (cFecha && r.fecha !== cFecha) return false;
+      if (cCliente && r.cliente !== cCliente) return false;
+      if (cDoc && r.documento !== cDoc) return false;
+      if (cReg && r.registroCivil !== cReg) return false;
+      if (cOrg && r.organismo !== cOrg) return false;
+      if (cEst && r.estado !== cEst) return false;
+      if (!isNaN(cCosto) && (parseFloat(r.costo) || 0) < cCosto) return false;
+      if (cObs && !(r.observaciones || '').toLowerCase().includes(cObs)) return false;
+      if (cEd && !(r.editadoPor || '').toLowerCase().includes(cEd)) return false;
+      return true;
+    });
+  }
+
+  function buildComboCell(row, field, placeholder, extraStyle = '') {
+    const list = catalogs[field] || [];
+    const currentVal = row[field] || '';
+    const optionsHtml = list.map(opt =>
+      `<option value="${escapeHtml(opt)}" ${opt === currentVal ? 'selected' : ''}>${escapeHtml(opt)}</option>`
+    ).join('');
+
+    return `
+      <div class="combo-cell" data-combo-field="${field}">
+        <textarea rows="1" class="cell-textarea" data-field="${field}" style="${extraStyle}" placeholder="${placeholder}" oninput="autoResize(this)" onchange="handleComboTextChange(${row.id}, '${field}', this.value, this)">${escapeHtml(currentVal)}</textarea>
+        <select class="combo-picker can-insert" title="Desplegar opciones de ${field}" onchange="handleComboSelect(${row.id}, '${field}', this)">
+          <option value="" disabled selected>▾</option>
+          ${optionsHtml}
+          <option value="__ADD_NEW__">➕ Añadir nuevo...</option>
+        </select>
+      </div>
+    `;
+  }
+
+  function getStatusClass(estado) {
+    if (!estado) return 'status-Sin-estado';
+    const normalized = estado.replace(/\s+/g, '-');
+    const known = ['Legalizado', 'En-trámite', 'Procesando', 'Pendiente', 'Observado'];
+    return known.includes(normalized) ? 'status-' + normalized : 'status-Personalizado';
+  }
+
+  function actualizarResumenKPIs(filtered) {
+    let totalMoney = 0, countTramite = 0, countLegalizado = 0;
+    filtered.forEach(row => {
+      const costoNum = row.costo === '' || row.costo === null || isNaN(row.costo) ? 0 : parseFloat(row.costo);
+      totalMoney += costoNum;
+      if (row.estado === 'Legalizado') countLegalizado++;
+      else if (row.estado) countTramite++;
+    });
+    document.getElementById('kpiTotalDocs').textContent = filtered.length;
+    document.getElementById('kpiFilteredNote').textContent = filtered.length === records.length
+      ? `Total en base de datos: ${records.length}`
+      : `Filtrado de ${records.length} registros totales`;
+    document.getElementById('kpiEnTramite').textContent = countTramite;
+    document.getElementById('kpiLegalizados').textContent = countLegalizado;
+    document.getElementById('kpiIngresoTotal').textContent = formatCurrency(totalMoney);
+    document.getElementById('footerCount').textContent = `TOTAL MOSTRADO: ${filtered.length} documento(s)`;
+  }
+
+  function sincronizarEstadoFilaVisual(tr, row) {
+    if (!tr || !row) return;
+    const estadoNorm = String(row.estado || '').trim().toLowerCase();
+    const obsNorm = String(row.observaciones || '').trim().toLowerCase();
+    tr.classList.toggle('row-completed', estadoNorm === 'legalizado' || estadoNorm === 'recogido' || obsNorm.includes('recogido'));
+    const editorCell = tr.querySelector('td.col-editor-cell');
+    if (editorCell) editorCell.textContent = row.editadoPor || '—';
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    const filtered = getFilteredRecords();
+    tbody.innerHTML = '';
+
+    filtered.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.dataset.rowId = String(row.id);
+      const estadoNorm = String(row.estado || '').trim().toLowerCase();
+      const obsNorm = String(row.observaciones || '').trim().toLowerCase();
+      if (estadoNorm === 'legalizado' || estadoNorm === 'recogido' || obsNorm.includes('recogido')) {
+        tr.classList.add('row-completed');
+      }
+      const statusClass = getStatusClass(row.estado);
+
+      const estadoOptions = (catalogs.estado || []).map(st =>
+        `<option value="${escapeHtml(st)}" ${row.estado === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
+      ).join('');
+
+      tr.innerHTML = `
+        <td><input type="text" class="cell-input" style="font-weight:700; text-align:center;" placeholder="#" value="${escapeHtml(row.no)}" onchange="updateField(${row.id}, 'no', this.value, this)"></td>
+        <td><input type="date" class="cell-input" style="font-size:12px; padding:5px 2px;" value="${row.fecha || ''}" onchange="updateField(${row.id}, 'fecha', this.value, this)"></td>
+        <td>${buildComboCell(row, 'cliente', 'Nombre del cliente...', 'font-weight:600;')}</td>
+        <td>${buildComboCell(row, 'documento', 'Tipo de documento...')}</td>
+        <td>${buildComboCell(row, 'registroCivil', 'Municipio / Reg. Civil...')}</td>
+        <td>${buildComboCell(row, 'organismo', 'Organismo...')}</td>
+        <td>
+          <select class="cell-select status-badge ${statusClass}" onchange="handleEstadoSelect(${row.id}, this)">
+            <option value="" ${!row.estado ? 'selected' : ''}>Seleccionar...</option>
+            ${estadoOptions}
+            <option value="__ADD_NEW__" style="font-weight:bold; color:#061844;">➕ Añadir nuevo estado...</option>
+          </select>
+        </td>
+        <td class="col-costo"><input type="number" step="0.01" class="cell-input cell-num" placeholder="0.00" value="${row.costo !== '' && row.costo !== null ? row.costo : ''}" onchange="updateField(${row.id}, 'costo', this.value === '' ? '' : parseFloat(this.value), this)"></td>
+        <td>${buildComboCell(row, 'observaciones', 'Observaciones...')}</td>
+        <td class="col-editor-cell" style="font-size:11.5px; color:var(--text-muted); font-weight:700;">${escapeHtml(row.editadoPor || '—')}</td>
+        <td style="text-align:center;" class="col-actions can-insert">
+          <button class="btn-del" title="Eliminar fila" onclick="eliminarFila(${row.id})">✕</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    actualizarResumenKPIs(filtered);
+    resizeAllTextareas();
+  }
+
+  function applyColumnWidths() {
+    Object.keys(DEFAULT_COL_WIDTHS).forEach(col => {
+      const th = document.querySelector(`thead tr.main-header-row th[data-col="${col}"]`);
+      const w = Math.max(36, parseInt(columnWidths[col], 10) || DEFAULT_COL_WIDTHS[col]);
+      columnWidths[col] = w;
+      if (th) {
+        th.style.width = w + 'px';
+        th.style.minWidth = w + 'px';
+      }
+    });
+    renderColWidthsPanel();
+    resizeAllTextareas();
+  }
+
+  function togglePanelAnchosColumnas() {
+    if (!esAdmin()) return;
+    const panel = document.getElementById('colWidthsPanel');
+    if (!panel) return;
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) renderColWidthsPanel();
+  }
+
+  function renderColWidthsPanel() {
+    const grid = document.getElementById('colWidthsGrid');
+    if (!grid) return;
+    grid.innerHTML = Object.keys(DEFAULT_COL_WIDTHS).map(col => {
+      const w = columnWidths[col] || DEFAULT_COL_WIDTHS[col];
+      const minW = col === 'no' ? 36 : 70;
+      const maxW = col === 'no' ? 120 : 500;
+      const labelTitle = columnTitles[col] || DEFAULT_COL_TITLES[col] || col;
+      return `
+        <div class="col-width-item">
+          <label>${escapeHtml(labelTitle)}</label>
+          <div class="col-width-controls">
+            <input type="range" min="${minW}" max="${maxW}" step="5" value="${w}" oninput="setColWidth('${col}', this.value, true)" onchange="setColWidth('${col}', this.value, false)">
+            <input type="number" min="${minW}" max="900" step="5" value="${w}" onchange="setColWidth('${col}', this.value, false)">
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function setColWidth(col, value, isSliding = false) {
+    if (!esAdmin()) return;
+    const minW = col === 'no' ? 36 : 70;
+    const parsed = parseInt(value, 10);
+    if (isNaN(parsed)) return;
+    columnWidths[col] = Math.max(minW, Math.min(900, parsed));
+    applyColumnWidths();
+    localStorage.setItem(COL_WIDTHS_STORAGE_KEY, JSON.stringify(columnWidths));
+    if (!isSliding) autoSave(true);
+  }
+
+  function restaurarAnchosColumnas() {
+    if (!esAdmin()) return;
+    columnWidths = { ...DEFAULT_COL_WIDTHS };
+    localStorage.setItem(COL_WIDTHS_STORAGE_KEY, JSON.stringify(columnWidths));
+    applyColumnWidths();
+    autoSave(true);
+  }
+
+  function autoResize(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(24, el.scrollHeight) + 'px';
+  }
+
+  function resizeAllTextareas() {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('textarea.cell-textarea, textarea.th-input').forEach(autoResize);
+    });
+  }
+
+  window.addEventListener('resize', resizeAllTextareas);
+
+  function handleEstadoSelect(rowId, selectEl) {
+    if (!puedeInsertar()) { renderTable(); return; }
+    const val = selectEl.value;
+    if (val === '__ADD_NEW__') {
+      const nuevo = prompt('Escribe el nuevo estado para agregar a la lista:');
+      if (nuevo && nuevo.trim()) {
+        const clean = nuevo.trim();
+        addToCatalog('estado', clean);
+        const addOpt = selectEl.querySelector('option[value="__ADD_NEW__"]');
+        const optEl = document.createElement('option');
+        optEl.value = clean;
+        optEl.textContent = clean;
+        selectEl.insertBefore(optEl, addOpt);
+        selectEl.value = clean;
+        updateField(rowId, 'estado', clean, selectEl);
+      } else {
+        const row = records.find(r => r.id === rowId);
+        selectEl.value = row ? (row.estado || '') : '';
+      }
+    } else {
+      updateField(rowId, 'estado', val, selectEl);
+    }
+  }
+
+  function handleComboSelect(rowId, field, selectEl) {
+    if (!puedeInsertar()) { selectEl.selectedIndex = 0; return; }
+    const val = selectEl.value;
+    const comboWrap = selectEl.closest('.combo-cell');
+    const ta = comboWrap ? comboWrap.querySelector('textarea.cell-textarea') : null;
+
+    if (val === '__ADD_NEW__') {
+      const nuevo = prompt('Escribe la nueva opción para agregar a la lista:');
+      if (nuevo && nuevo.trim()) {
+        const clean = nuevo.trim();
+        const added = addToCatalog(field, clean);
+        if (added) refrescarOpcionesComboEnTabla(field);
+        if (ta) {
+          ta.value = clean;
+          autoResize(ta);
+          ta.focus();
+        }
+        updateField(rowId, field, clean, selectEl);
+      }
+      selectEl.selectedIndex = 0;
+      return;
+    }
+
+    if (ta) {
+      ta.value = val;
+      autoResize(ta);
+      ta.focus();
+    }
+    updateField(rowId, field, val, selectEl);
+    selectEl.selectedIndex = 0;
+  }
+
+  function handleComboTextChange(rowId, field, value, el) {
+    if (!puedeInsertar()) { renderTable(); return; }
+    const clean = String(value || '').trim();
+    const added = clean ? addToCatalog(field, clean) : false;
+    if (added) refrescarOpcionesComboEnTabla(field);
+    updateField(rowId, field, value, el);
+  }
+
+  function updateField(id, field, value, sourceEl = null) {
+    if (!puedeInsertar()) { renderTable(); return; }
+    const item = records.find(r => r.id === id);
+    if (!item) return;
+
+    item[field] = value;
+    item.editadoPor = session.user || 'Usuario';
+    autoSave(true, `Editó "${field}" en fila #${item.no} (${item.cliente || 'Sin cliente'})`);
+
+    const tr = sourceEl ? sourceEl.closest('tr') : document.querySelector(`tbody tr[data-row-id="${id}"]`);
+    if (tr) {
+      sincronizarEstadoFilaVisual(tr, item);
+      if (field === 'estado') {
+        const stSel = tr.querySelector('select.status-badge');
+        if (stSel) {
+          stSel.className = 'cell-select status-badge ' + getStatusClass(item.estado);
+        }
+      }
+      const ta = tr.querySelector(`textarea.cell-textarea[data-field="${field}"]`);
+      if (ta) {
+        if (ta.value !== String(value ?? '')) ta.value = value ?? '';
+        autoResize(ta);
+      }
+    }
+
+    populateFilterDropdowns();
+    actualizarResumenKPIs(getFilteredRecords());
+  }
+
+  function abrirModalCatalogos() {
+    if (!esAdmin()) return;
+    document.getElementById('catalogModal').classList.add('open');
+    renderCatalogModalList();
+  }
+
+  function cerrarModalCatalogos() {
+    document.getElementById('catalogModal').classList.remove('open');
+    populateFilterDropdowns();
+    renderTable();
+  }
+
+  function switchCatalogTab(cat) {
+    activeCatalogTab = cat;
+    document.querySelectorAll('.cat-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === cat);
+    });
+    renderCatalogModalList();
+  }
+
+  function renderCatalogModalList() {
+    const container = document.getElementById('catalogChipsList');
+    const items = catalogs[activeCatalogTab] || [];
+    container.innerHTML = items.length
+      ? items.map((item, idx) => `
+          <span class="cat-chip">
+            <span>${escapeHtml(item)}</span>
+            <button title="Quitar" onclick="removeCatalogItem(${idx})">✕</button>
+          </span>
+        `).join('')
+      : '<p style="color:var(--text-muted); font-size:13px;">No hay opciones en esta categoría.</p>';
+  }
+
+  function addCatalogItemFromModal() {
+    if (!esAdmin()) return;
+    const inp = document.getElementById('newCatalogItemInput');
+    const val = inp.value.trim();
+    if (!val) return;
+    addToCatalog(activeCatalogTab, val);
+    inp.value = '';
+    autoSave(true, `Agregó "${val}" al catálogo ${activeCatalogTab}`);
+    renderCatalogModalList();
+  }
+
+  function removeCatalogItem(idx) {
+    if (!esAdmin()) return;
+    if (Array.isArray(catalogs[activeCatalogTab])) {
+      catalogs[activeCatalogTab].splice(idx, 1);
+      autoSave(true, `Quitó opción en ${activeCatalogTab}`);
+      renderCatalogModalList();
+    }
+  }
+
+  function obtenerSiguienteNumeroConsecutivo() {
+    let maxNum = 0;
+    records.forEach(r => {
+      const raw = String(r.no ?? '').trim();
+      if (/^\d+$/.test(raw)) maxNum = Math.max(maxNum, parseInt(raw, 10));
+    });
+    return maxNum + 1;
+  }
+
+  function agregarFilaVacia() {
+    if (!puedeInsertar()) return;
+    const nextNo = obtenerSiguienteNumeroConsecutivo();
+    const defaultFee = parseFloat(document.getElementById('defaultFeeInput').value);
+    const nuevaFila = {
+      id: Date.now(),
+      no: nextNo,
+      fecha: '',
+      cliente: '',
+      documento: '',
+      registroCivil: '',
+      organismo: '',
+      estado: '',
+      costo: isNaN(defaultFee) ? 500 : defaultFee,
+      observaciones: '',
+      editadoPor: session.user || 'Usuario'
+    };
+    records.push(nuevaFila);
+    autoSave(true, `Insertó nueva fila #${nextNo}`);
+    renderTable();
+    const newRowEl = document.querySelector(`tbody tr[data-row-id="${nuevaFila.id}"]`);
+    if (newRowEl) {
+      newRowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const clientTa = newRowEl.querySelector('textarea[data-field="cliente"]');
+      if (clientTa) clientTa.focus();
+    }
+  }
+
+  function eliminarFila(id) {
+    if (!puedeInsertar()) return;
+    const row = records.find(r => r.id === id);
+    if (confirm('¿Eliminar esta fila del registro?')) {
+      records = records.filter(r => r.id !== id);
+      autoSave(true, `Eliminó fila #${row ? row.no : id} (${row ? row.cliente : ''})`);
+      populateFilterDropdowns();
+      renderTable();
+    }
+  }
+
+  function ordenarPorFecha(dir) {
+    sortState = { field: 'fecha', dir };
+    records.sort((a, b) => (String(a.fecha || '').localeCompare(String(b.fecha || ''))) * (dir === 'asc' ? 1 : -1));
+    renderTable();
+  }
+
+  function ordenarPorCampo(field) {
+    if (sortState.field === field) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    else sortState = { field, dir: 'asc' };
+    const m = sortState.dir === 'asc' ? 1 : -1;
+    records.sort((a, b) => {
+      if (field === 'no' || field === 'costo') return ((Number(a[field]) || 0) - (Number(b[field]) || 0)) * m;
+      return String(a[field] || '').localeCompare(String(b[field] || '')) * m;
+    });
+    renderTable();
+  }
+
+  function limpiarFiltros() {
+    ['globalSearch', 'filterRegistroCivil', 'filterOrganismo', 'filterEstado', 'filterFechaDesde', 'filterFechaHasta',
+     'fColNo', 'fColFecha', 'fColCliente', 'fColDocumento', 'fColRegistroCivil', 'fColOrganismo',
+     'fColEstado', 'fColCosto', 'fColObs', 'fColEditor'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    renderTable();
+  }
+
+  function restaurarDatosIniciales() {
+    if (!esAdmin()) return;
+    if (confirm('¿Restaurar los 16 registros originales del lote BES-23?')) {
+      records = JSON.parse(JSON.stringify(INITIAL_DATA));
+      syncCatalogsFromRecords();
+      autoSave(true, 'Restauró datos iniciales del lote BES-23');
+      populateFilterDropdowns();
+      renderTable();
+    }
+  }
+
+  function exportarPDF() {
+    registrarEvento('CONSULTA', 'Exportó reporte a PDF');
+    window.print();
+  }
+
+  function enviarPorGmail() {
+    registrarEvento('CONSULTA', 'Preparó envío de reporte por Gmail');
+    const subjectText = 'CONSULTORES BUFETE - Control de Documentos a Legalizar';
+    const bodyText = 'Adjunto el reporte con el control de documentos a legalizar.';
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(bodyText)}`, '_blank');
+  }
+
+  function exportarCSV() {
+    registrarEvento('CONSULTA', 'Exportó datos a CSV');
+    const filtered = getFilteredRecords();
+    const headers = Object.keys(DEFAULT_COL_TITLES).map(k => columnTitles[k] || DEFAULT_COL_TITLES[k]);
+    const rows = filtered.map(r => [r.no, r.fecha, r.cliente, r.documento, r.registroCivil, r.organismo, r.estado, r.costo, r.observaciones, r.editadoPor || '']
+      .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+    const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'CONSULTORES.csv';
+    a.click();
+  }
+
+  function formatCurrency(val) {
+    return '$' + (parseFloat(val) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  const DEFAULT_CUSTOM_UI = {
+    primaryHex: '#061844',
+    accentHex: '#ebc028',
+    bannerAlpha: 82,
+    bannerBlur: 12,
+    mapOpacity: 22,
+    mapTilt: 18,
+    showMap: true,
+    showKpis: true,
+    showFilters: true,
+    showFooter: true,
+    compactRows: false,
+    hideCompleted: false
+  };
+
+  let customUI = { ...DEFAULT_CUSTOM_UI };
+
+  function hexToRgb(hex) {
+    const clean = String(hex || '#061844').replace('#', '').trim();
+    if (clean.length !== 6) return { r: 6, g: 24, b: 68 };
+    return { r: parseInt(clean.slice(0, 2), 16) || 6, g: parseInt(clean.slice(2, 4), 16) || 24, b: parseInt(clean.slice(4, 6), 16) || 68 };
+  }
+
+  function adjustRgb(rgb, delta) {
+    return { r: Math.max(0, Math.min(255, rgb.r + delta)), g: Math.max(0, Math.min(255, rgb.g + delta)), b: Math.max(0, Math.min(255, rgb.b + delta)) };
+  }
+
+  function cargarPersonalizacion() {
+    const raw = localStorage.getItem(CUSTOM_UI_STORAGE_KEY);
+    if (raw) {
+      try { customUI = { ...DEFAULT_CUSTOM_UI, ...JSON.parse(raw) }; } catch (e) { customUI = { ...DEFAULT_CUSTOM_UI }; }
+    }
+    volcarPersonalizacionAInputs();
+    aplicarPersonalizacionAlDOM(false);
+  }
+
+  function volcarPersonalizacionAInputs() {
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+    setVal('cfgPrimaryColor', customUI.primaryHex);
+    setVal('cfgAccentColor', customUI.accentHex);
+    setVal('cfgBannerAlpha', customUI.bannerAlpha);
+    setVal('cfgBannerBlur', customUI.bannerBlur);
+    setVal('cfgMapOpacity', customUI.mapOpacity);
+    setVal('cfgMapTilt', customUI.mapTilt);
+    setChk('cfgShowMap', customUI.showMap);
+    setChk('cfgShowKpis', customUI.showKpis);
+    setChk('cfgShowFilters', customUI.showFilters);
+    setChk('cfgShowFooter', customUI.showFooter);
+    setChk('cfgCompactRows', customUI.compactRows);
+    setChk('cfgHideCompleted', customUI.hideCompleted);
+    aplicarTextosSistemaAlDOM();
+  }
+
+  function aplicarPersonalizacionDesdeInputs() {
+    if (!esAdmin()) return;
+    const getVal = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
+    const getChk = (id, def) => { const el = document.getElementById(id); return el ? el.checked : def; };
+    customUI.primaryHex = getVal('cfgPrimaryColor', DEFAULT_CUSTOM_UI.primaryHex);
+    customUI.accentHex = getVal('cfgAccentColor', DEFAULT_CUSTOM_UI.accentHex);
+    customUI.bannerAlpha = parseInt(getVal('cfgBannerAlpha', 82), 10);
+    customUI.bannerBlur = parseInt(getVal('cfgBannerBlur', 12), 10);
+    customUI.mapOpacity = parseInt(getVal('cfgMapOpacity', 22), 10);
+    customUI.mapTilt = parseInt(getVal('cfgMapTilt', 18), 10);
+    customUI.showMap = getChk('cfgShowMap', true);
+    customUI.showKpis = getChk('cfgShowKpis', true);
+    customUI.showFilters = getChk('cfgShowFilters', true);
+    customUI.showFooter = getChk('cfgShowFooter', true);
+    customUI.compactRows = getChk('cfgCompactRows', false);
+    customUI.hideCompleted = getChk('cfgHideCompleted', false);
+    localStorage.setItem(CUSTOM_UI_STORAGE_KEY, JSON.stringify(customUI));
+    aplicarPersonalizacionAlDOM(true);
+  }
+
+  function aplicarPersonalizacionAlDOM(saveToo = true) {
+    const root = document.documentElement;
+    const baseRgb = hexToRgb(customUI.primaryHex);
+    const midRgb = adjustRgb(baseRgb, 14);
+    const lightRgb = adjustRgb(baseRgb, 32);
+    const alpha = Math.max(0.15, Math.min(1, (customUI.bannerAlpha || 82) / 100));
+
+    root.style.setProperty('--navy-dark', customUI.primaryHex);
+    root.style.setProperty('--navy-mid', `rgb(${midRgb.r}, ${midRgb.g}, ${midRgb.b})`);
+    root.style.setProperty('--navy-light', `rgb(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b})`);
+    root.style.setProperty('--gold', customUI.accentHex);
+
+    const banner = document.querySelector('.top-banner');
+    if (banner) {
+      banner.style.background = `linear-gradient(135deg, rgba(${baseRgb.r}, ${baseRgb.g}, ${baseRgb.b}, ${alpha.toFixed(2)}) 0%, rgba(${midRgb.r}, ${midRgb.g}, ${midRgb.b}, ${(alpha * 0.96).toFixed(2)}) 65%, rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, ${(alpha * 0.92).toFixed(2)}) 100%)`;
+      const blurPx = `${customUI.bannerBlur ?? 12}px`;
+      banner.style.backdropFilter = `blur(${blurPx}) saturate(135%)`;
+      banner.style.webkitBackdropFilter = `blur(${blurPx}) saturate(135%)`;
+    }
+
+    const mapBg = document.querySelector('.spain-map-bg');
+    if (mapBg) {
+      const tilt = customUI.mapTilt ?? 18;
+      mapBg.style.opacity = String(((customUI.mapOpacity ?? 22) / 100).toFixed(2));
+      mapBg.style.transform = `perspective(780px) rotateX(${tilt}deg) rotateY(-${Math.round(tilt * 0.88)}deg) rotate(-3deg) scale(1.06)`;
+    }
+
+    document.body.classList.toggle('hide-spain-map', !customUI.showMap);
+    document.body.classList.toggle('hide-kpi', !customUI.showKpis);
+    document.body.classList.toggle('hide-filters', !customUI.showFilters);
+    document.body.classList.toggle('hide-footer', !customUI.showFooter);
+    document.body.classList.toggle('compact-mode', !!customUI.compactRows);
+    document.body.classList.toggle('hide-completed-rows', !!customUI.hideCompleted);
+
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setTxt('lblBannerAlpha', `${customUI.bannerAlpha}%`);
+    setTxt('lblBannerBlur', `${customUI.bannerBlur}px`);
+    setTxt('lblMapOpacity', `${customUI.mapOpacity}%`);
+    setTxt('lblMapTilt', `${customUI.mapTilt}°`);
+
+    if (saveToo) autoSave(true, 'Modificó ajustes internos del sistema');
+  }
+
+  function togglePanelPersonalizar() {
+    if (!esAdmin()) return;
+    const panel = document.getElementById('customizerPanel');
+    if (!panel) return;
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) volcarPersonalizacionAInputs();
+  }
+
+  function restaurarPersonalizacionCompleta() {
+    if (!esAdmin()) return;
+    if (confirm('¿Restaurar ajustes internos originales?')) {
+      customUI = { ...DEFAULT_CUSTOM_UI };
+      localStorage.setItem(CUSTOM_UI_STORAGE_KEY, JSON.stringify(customUI));
+      volcarPersonalizacionAInputs();
+      aplicarPersonalizacionAlDOM(true);
+    }
+  }
+
+  cargarPersonalizacion();
+  init();
+</script>
+
+</body>
+</html>
