@@ -2527,7 +2527,7 @@
   function aplicarTarifaATodos() {
     if (!esAdmin()) return;
     const val = parseFloat(document.getElementById('defaultFeeInput').value) || 0;
-    if (confirm(`¿Aplicar {val} a todos los registros?`)) {
+    if (confirm(`¿Aplicar ${formatCurrency(val)} a todos los registros?`)) {
       records.forEach(r => { r.costo = val; r.editadoPor = session.user; });
       autoSave(true, `Aplicó tarifa base de ${formatCurrency(val)} a todos los registros`);
       renderTable();
@@ -3292,5 +3292,5 @@
 (function(){ if(localStorage.getItem('rgpd_ok_v1')==='1'){ var b=document.getElementById('rgpdBar'); if(b) b.style.display='none'; } })();
 </script>
 
-<script>window.__CF$cv$params={r:'a65bb619adbccfdf',t:'MTc5NjU2NDUxOQ==',u:'01a24b970dae7274a122475f128fb849',ut:'Cpqy27GxSnmGBXb7MrOmLrUUOvNze7vsCXAz_TJRaDMGIsAmZOz7bmkMSMluxhBOlGtU3Cj64NS-QhtKYu2YUdLPIPHJqq5No9HsBknbyX3ggHfwvMyHER7P8wnFCC0ZSn159X1_huwnmo7Aly4934nWzaU5Fnx8MXeKZ-a0IQmWefXgLrFHCZMAy5TfGSEWIg',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a65bb619adbccfdf',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a65bb619adbccfdf',t:'MTc5NjU2NDUxOQ==',u:'01a24b970dae7274a122475f128fb849',ut:'Cpqy27GxSnmGBXb7MrOmLrUUOvNze7vsCXAz_TJRaDMGIsAmZOz7bmkMSMluxhBOlGtU3Cj64NS-QhtKYu2YUdLPIPHJqq5No9HsBknbyX3ggHfwvMyHER7P8wnFCC0ZSn159X1_huwnmo7Aly4934nWzaU5Fnx8MXeKZ-a0IQmWefXgLrFHCZMAy5TfGSEWIg',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a65bb619adbccfdf',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script><script>window.__CF$cv$params={r:'a65bdd55ddd3b883',t:'MTc5NjU2NjEyNw==',u:'01a24baf92fa774287c6895061901e25',ut:'CvLgcJBAj3R-Uw8gYFXKm6c5jVmNAP3lFrU0sQXGtC0WA2DvWPx8AE17XKzbCk6lwxWGCt3M0c-seorrQ6OVO9f49DoaxhHNkPZrxVeH65zW6sYqE2y8AcAepE8TqnRHg9vKnrzD7LjZWgIDXzpNGFQSRRt0Qoc0j4FwnYBoqTM_RMol4_Q1pU3QXs3WtYdR7g',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a65bdd55ddd3b883',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
